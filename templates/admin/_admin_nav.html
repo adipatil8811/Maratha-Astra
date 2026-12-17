@@ -1,0 +1,26 @@
+<div class="admin-header">
+  <div>
+    <span class="eyebrow">MARATHA ASTRA &middot; Archival Management</span>
+    <h1 style="margin: 0;">Curator Studio</h1>
+  </div>
+  <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
+    <a href="{{ url_for('public.models_exhibition') }}" class="btn-secondary">View /models 3D</a>
+    <a href="{{ url_for('public.home') }}" class="btn-tool">Public Home</a>
+    <form method="post" action="{{ url_for('admin.logout') }}" style="margin: 0;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn-tool">Sign Out</button>
+    </form>
+  </div>
+</div>
+
+<nav class="admin-tabs" aria-label="Curator Studio Sections">
+  <a href="{{ url_for('admin.dashboard') }}" class="admin-tab {% if active_tab == 'weapons' %}active{% endif %}">3D Weapons</a>
+  <a href="{{ url_for('admin.list_warriors') }}" class="admin-tab {% if active_tab == 'warriors' %}active{% endif %}">Warriors &amp; Rulers</a>
+  <a href="{{ url_for('admin.list_forts') }}" class="admin-tab {% if active_tab == 'forts' %}active{% endif %}">Forts</a>
+  <a href="{{ url_for('admin.list_battles') }}" class="admin-tab {% if active_tab == 'battles' %}active{% endif %}">Battles &amp; Campaigns</a>
+  <a href="{{ url_for('admin.list_timeline') }}" class="admin-tab {% if active_tab == 'timeline' %}active{% endif %}">Timeline</a>
+  <a href="{{ url_for('admin.list_locations') }}" class="admin-tab {% if active_tab == 'locations' %}active{% endif %}">Map Locations</a>
+  <a href="{{ url_for('admin.list_topics') }}" class="admin-tab {% if active_tab == 'topics' %}active{% endif %}">Empire / Naval / Admin</a>
+  <a href="{{ url_for('admin.list_documents') }}" class="admin-tab {% if active_tab == 'documents' %}active{% endif %}">Documents &amp; Seals</a>
+  <a href="{{ url_for('admin.list_media') }}" class="admin-tab {% if active_tab == 'media' %}active{% endif %}">Image Library</a>
+</nav>

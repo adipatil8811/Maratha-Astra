@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+
+{% block title %}Curator Dashboard | MARATHA ASTRA{% endblock %}
+
+{% block content %}
+  <div class="container">
+    {% set active_tab = 'weapons' %}
+    {% include "admin/_admin_nav.html" %}
+
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;">
+      <h2 style="margin: 0;">3D Weapons Catalog</h2>
+      <a href="{{ url_for('admin.create_artifact') }}" class="btn-primary">+ Add Weapon Exhibit</a>
+    </div>
+
+    <div class="admin-stats">
+      <div class="stat-box">
+        <strong>{{ stats.total }}</strong>
+        <span>Weapons ({{ stats.published }} Published)</span>
+      </div>
+      <div class="stat-box">
+        <strong>{{ stats.warriors }} / {{ stats.forts }}</strong>
+        <span>Warriors / Forts Archived</span>
+      </div>
+      <div class="stat-box">
+        <strong>{{ stats.battles }} / {{ stats.timeline }}</strong>
+        <span>Battles / Timeline Events</span>
+      </div>
+      <div class="stat-box">
+        <strong>{{ stats.media }}</strong>
+        <span>Verified Image Assets ({{ stats.locations }} Map Sites)</span>
+      </div>
+    </div>
+
+    <div class="admin-table-wrap">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>Order</th>
+            <th>Weapon Name</th>
+            <th>Provenance Distinction</th>
+            <th>Preferred 3D Renderer</th>
+            <th>3D Sources</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in artifacts %}
+            <tr>
+              <td>{{ item.display_order }}</td>
+              <td>
+                <strong style="color: var(--gold-bright);">{{ item.name }}</strong>
+                <div style="font-size: 0.78rem; color: var(--stone-muted);">{{ item.category }} &middot; {{ item.era }}</div>
+              </td>
+              <td>
+                <span class="origin-badge {% if 'Maratha' in item.origin_classification %}is-maratha{% endif %}">
+                  {{ item.origin_classification }}
+                </span>
+              </td>
+              <td>
+                <form method="post" action="{{ url_for('admin.switch_render_method', artifact_id=item.id) }}" style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <select name="render_method" aria-label="Preferred 3D Renderer for {{ item.name }}" class="select-input" style="padding: 5px 8px; font-size: 0.8rem;">
+                    <option value="sketchfab" {% if item.render_method == 'sketchfab' %}selected{% endif %}>Sketchfab Embed</option>
+                    <option value="local_glb" {% if item.render_method == 'local_glb' %}selected{% endif %}>Local GLB (Three.js)</option>
+                  </select>
+                  <button type="submit" class="btn-tool" style="padding: 5px 9px;">Set</button>
+                </form>
+              </td>
+              <td style="font-size: 0.8rem; color: var(--ivory-soft);">
+                {% if item.sketchfab_embed_url %}<div>&#10003; Sketchfab linked</div>{% endif %}
+                {% if item.local_model_path %}<div>&#10003; GLB: <code>{{ item.local_model_path }}</code></div>{% endif %}
+                {% if not item.sketchfab_embed_url and not item.local_model_path %}<span style="color: #e69d95;">Missing 3D source</span>{% endif %}
+              </td>
+              <td>
+                <form method="post" action="{{ url_for('admin.toggle_artifact_publish', artifact_id=item.id) }}" style="margin: 0;">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn-tool btn-publish-badge {% if item.is_published %}is-published{% else %}is-draft{% endif %}">
+                    {{ 'Published' if item.is_published else 'Unpublished' }}
+                  </button>
+                </form>
+              </td>
+              <td>
+                <div class="admin-action-cluster">
+                  <a href="{{ url_for('admin.edit_artifact', artifact_id=item.id) }}" class="btn-tool">Edit</a>
+                  <a href="{{ url_for('public.artifact_detail', slug=item.slug) }}" class="btn-tool">View</a>
+                  <form method="post" action="{{ url_for('admin.delete_artifact', artifact_id=item.id) }}" onsubmit="return confirm('Remove {{ item.name }} from the exhibition?');" style="margin: 0;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn-danger" style="padding: 5px 10px; font-size: 0.76rem;">Delete</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endblock %}

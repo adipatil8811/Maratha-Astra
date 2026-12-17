@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% from "_filter_bar.html" import render_filter_system %}
+
+{% block title %}Historical Battles &amp; Campaigns | MARATHA ASTRA{% endblock %}
+
+{% block content %}
+  <header class="exhibition-header">
+    <div class="container">
+      <span class="eyebrow">Section C &middot; Military Campaigns &amp; Strategy</span>
+      <h1>HISTORICAL BATTLES &amp; CAMPAIGNS</h1>
+      <p class="subtitle">
+        From Sahyadri mountain ambushes and Pavan Khind's rearguard stand to Palkhed's cavalry encirclement, coastal engagements, and Panipat (1761).
+      </p>
+      <div class="gold-divider"></div>
+
+      <div class="provenance-note">
+        <strong style="color: var(--gold-bright);">Historical Accuracy Standard:</strong>
+        Battle entries separate verified dates, locations, and outcomes from disputed troop strengths and bakhar traditions. Casualty figures are never fabricated.
+      </div>
+    </div>
+  </header>
+
+  <section class="container container-narrow">
+    {% set type_pills = [
+      {'label': 'All Campaigns', 'href': url_for('public.battles_index', period=selected_period or None, q=search_q or None), 'active': not selected_type}
+    ] %}
+    {% for t in campaign_types %}
+      {% set _ = type_pills.append({
+        'label': t,
+        'href': url_for('public.battles_index', type=None if selected_type == t else t, period=selected_period or None, q=search_q or None),
+        'active': selected_type == t
+      }) %}
+    {% endfor %}
+
+    {% set period_pills = [
+      {'label': 'All Historical Eras', 'href': url_for('public.battles_index', type=selected_type or None, q=search_q or None), 'active': not selected_period}
+    ] %}
+    {% set selected_period_name = namespace(val='') %}
+    {% for p in periods %}
+      {% if selected_period == p.slug %}
+        {% set selected_period_name.val = p.name %}
+      {% endif %}
+      {% set _ = period_pills.append({
+        'label': p.name ~ ' (' ~ p.date_range ~ ')',
+        'href': url_for('public.battles_index', period=None if selected_period == p.slug else p.slug, type=selected_type or None, q=search_q or None),
+        'active': selected_period == p.slug
+      }) %}
+    {% endfor %}
+
+    {% set active_filters = [] %}
+    {% if selected_type %}
+      {% set _ = active_filters.append({
+        'label': 'Campaign: ' ~ selected_type,
+        'clear_href': url_for('public.battles_index', period=selected_period or None, q=search_q or None)
+      }) %}
+    {% endif %}
+    {% if selected_period %}
+      {% set _ = active_filters.append({
+        'label': 'Era: ' ~ (selected_period_name.val or selected_period),
+        'clear_href': url_for('public.battles_index', type=selected_type or None, q=search_q or None)
+      }) %}
+    {% endif %}
+    {% if search_q %}
+      {% set _ = active_filters.append({
+        'label': 'Search: "' ~ search_q ~ '"',
+        'clear_href': url_for('public.battles_index', type=selected_type or None, period=selected_period or None)
+      }) %}
+    {% endif %}
+
+    {% call render_filter_system(
+      panel_id='battles-filter-panel',
+      page_key='battles',
+      reset_url=url_for('public.battles_index'),
+      search_action=url_for('public.battles_index'),
+      search_q=search_q,
+      search_placeholder='Search battle or commander...',
+      search_aria_label='Search historical battles and campaigns',
+      pill_groups=[
+        {'label': 'Campaign Types', 'aria_label': 'Filter battles by campaign type', 'pills': type_pills},
+        {'label': 'Historical Periods', 'aria_label': 'Filter battles by historical era', 'pills': period_pills}
+      ],
+      hidden_params=[('type', selected_type), ('period', selected_period)],
+      active_filters=active_filters,
+      total_results=battles|length,
+      item_label='battles'
+    ) %}
+      <a href="{{ url_for('public.heritage_map') }}" class="btn-secondary" style="padding: 7px 12px; font-size: 0.78rem;">View on Map &rarr;</a>
+    {% endcall %}
+
+    {% if not battles %}
+      <div class="exhibit-card" style="padding: 44px; text-align: center; margin: 28px 0 64px;">
+        <h2>No Matching Campaigns Found</h2>
+        <p style="color: var(--ivory-soft);">Reset campaign type, era, or search filters to view the full military chronicle.</p>
+        <a href="{{ url_for('public.battles_index') }}" class="btn-secondary">Clear Filters</a>
+      </div>
+    {% else %}
+    <div class="timeline-spine">
+      {% for b in battles %}
+        <article class="timeline-node">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; align-items: center;">
+            <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+              <span class="timeline-year-badge">{{ b.date_display }}</span>
+              <span class="origin-badge is-maratha">{{ b.campaign_type }}</span>
+            </div>
+            <span style="font-size: 0.82rem; color: var(--bronze-light);">{{ b.location_name }}</span>
+          </div>
+
+          <div class="battle-row-grid {% if not b.image_path %}battle-row-grid--text-only{% endif %}">
+            {% if b.image_path %}
+              <div class="media-historical-art battle-row-media">
+                <img src="{{ url_for('static', filename=b.image_path) }}" alt="{{ b.name }}" loading="lazy">
+              </div>
+            {% endif %}
+
+            <div>
+              <h2 style="font-size: 1.42rem; margin: 0 0 6px;">{{ b.name }}</h2>
+              <div style="font-size: 0.86rem; color: var(--ivory-soft); margin-bottom: 10px;">
+                <strong style="color: var(--gold-primary);">Involved Powers:</strong> {{ b.involved_powers }}
+              </div>
+              <p style="margin: 0 0 12px; color: var(--ivory-text); font-family: var(--font-editorial); font-size: 1.15rem;">
+                {{ b.historical_background }}
+              </p>
+              <div style="font-size: 0.9rem; color: var(--ivory-soft); margin-bottom: 14px;">
+                <strong style="color: var(--gold-primary);">Outcome:</strong> {{ b.outcome }}
+              </div>
+              <a href="{{ url_for('public.battle_detail', slug=b.slug) }}" class="btn-primary" style="padding: 8px 15px; font-size: 0.8rem;">
+                Full Campaign Dossier &rarr;
+              </a>
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </section>
+{% endblock %}

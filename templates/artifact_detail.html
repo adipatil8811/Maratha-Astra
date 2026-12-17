@@ -1,0 +1,208 @@
+{% extends "base.html" %}
+
+{% block title %}{{ artifact.name }} — Artifact Exhibition | MARATHA ASTRA{% endblock %}
+{% block meta_description %}{{ artifact.short_description }}{% endblock %}
+
+{% block content %}
+  <section class="detail-hero">
+    <div class="container container-narrow">
+      <div class="breadcrumb">
+        <a href="{{ url_for('public.home') }}">Museum Hall</a> /
+        <a href="{{ url_for('public.models_exhibition') }}">3D Weapons Exhibition</a> /
+        <span>{{ artifact.name }}</span>
+      </div>
+
+      <div class="exhibit-badges">
+        <span class="origin-badge {% if 'Maratha' in artifact.origin_classification %}is-maratha{% endif %}">
+          {{ artifact.origin_classification }}
+        </span>
+        <span class="category-badge">{{ artifact.category }}</span>
+      </div>
+
+      <h1 style="font-size: clamp(1.9rem, 3.6vw, 2.9rem); margin: 8px 0 6px; color: var(--gold-bright);">
+        {{ artifact.name }}
+      </h1>
+      {% if artifact.subtitle %}
+        <p class="exhibit-subtitle" style="font-size: 1.25rem; margin-bottom: 18px;">{{ artifact.subtitle }}</p>
+      {% endif %}
+
+      <div class="detail-viewer-box">
+        {% set eager_load = true %}
+        {% set show_photo_btn = false %}
+        {% include "_viewer_stage.html" %}
+      </div>
+
+      <div style="margin-top: 12px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: center;">
+        <div class="attribution-line">
+          {{ artifact.model_attribution or 'MARATHA ASTRA Digital Collection' }}
+          {% if artifact.model_license %} &middot; License: {{ artifact.model_license }}{% endif %}
+          {% if artifact.model_source_url %}
+            &middot; <a href="{{ artifact.model_source_url }}" target="_blank" rel="noopener noreferrer">Source Record</a>
+          {% endif %}
+        </div>
+        <a href="{{ url_for('public.models_exhibition') }}#exhibit-{{ artifact.slug }}" class="btn-secondary" style="padding: 7px 14px; font-size: 0.8rem;">
+          &larr; Return to /models Gallery
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="container container-narrow">
+    <div class="detail-grid">
+      <div style="display: flex; flex-direction: column; gap: 26px;">
+        <div class="essay-panel">
+          <h2>Historical Context &amp; Craftsmanship</h2>
+          <div class="essay-text">{{ artifact.historical_description or artifact.short_description }}</div>
+        </div>
+
+        {% if artifact.origin_notes %}
+          <div class="essay-panel" style="border-left: 3px solid var(--gold-primary);">
+            <h3>Origin &amp; Heritage Distinction</h3>
+            <p style="margin: 0; color: var(--ivory-soft);">{{ artifact.origin_notes }}</p>
+          </div>
+        {% endif %}
+
+        {% if artifact.associated_warriors %}
+          <div class="essay-panel">
+            <h3>Associated Historical Personalities</h3>
+            <p style="margin: 0 0 10px; color: var(--ivory-soft); font-size: 0.92rem;">
+              Documented Maratha rulers and commanders historically associated with this weapon type:
+            </p>
+            <div class="related-chips">
+              {% for w in artifact.associated_warriors %}
+                <a href="{{ url_for('public.warrior_detail', slug=w.slug) }}" class="related-chip">
+                  <span>&#9876;</span>
+                  <span><strong>{{ w.name }}</strong> &middot; {{ w.era_label }}</span>
+                </a>
+              {% endfor %}
+            </div>
+          </div>
+        {% endif %}
+
+        <div class="essay-panel">
+          <h2>Original Museum Photography</h2>
+          {% set has_gallery = artifact.photos|length > 0 %}
+          {% if has_gallery or artifact.primary_photo_path %}
+            <div class="photo-gallery">
+              {% if has_gallery %}
+                {% for photo in artifact.photos %}
+                  <figure class="photo-figure">
+                    <img src="{{ url_for('static', filename=photo.image_path) }}" alt="{{ photo.caption or artifact.name }}" loading="lazy">
+                    <figcaption>
+                      {% if photo.caption %}<div><strong style="color: var(--ivory-text);">{{ photo.caption }}</strong></div>{% endif %}
+                      <div style="color: var(--stone-muted); margin-top: 4px;">{{ photo.attribution }}</div>
+                    </figcaption>
+                  </figure>
+                {% endfor %}
+              {% elif artifact.primary_photo_path %}
+                <figure class="photo-figure">
+                  <img src="{{ url_for('static', filename=artifact.primary_photo_path) }}" alt="{{ artifact.name }}" loading="lazy">
+                  <figcaption>
+                    <div><strong style="color: var(--ivory-text);">Archival museum view of {{ artifact.name }}</strong></div>
+                    <div style="color: var(--stone-muted); margin-top: 4px;">{{ artifact.primary_photo_attribution }}</div>
+                  </figcaption>
+                </figure>
+              {% endif %}
+            </div>
+          {% else %}
+            <p style="color: var(--stone-muted); margin: 0;">
+              Archival photograph pending curation. Interactive 3D inspection is available above, and curators may attach verified photography via the Admin Studio.
+            </p>
+          {% endif %}
+        </div>
+
+        {% if artifact.references_list %}
+          <div class="essay-panel">
+            <h2>Verified Historical References</h2>
+            <ol class="ref-list">
+              {% for ref in artifact.references_list %}
+                <li>
+                  <strong style="color: var(--ivory-text);">{{ ref.title }}</strong>
+                  {% if ref.citation %} &mdash; {{ ref.citation }}{% endif %}
+                  {% if ref.url %}
+                    &middot; <a href="{{ ref.url }}" target="_blank" rel="noopener noreferrer">Archival Record &nearr;</a>
+                  {% endif %}
+                </li>
+              {% endfor %}
+            </ol>
+          </div>
+        {% endif %}
+      </div>
+
+      <aside style="display: flex; flex-direction: column; gap: 24px;">
+        <div class="spec-panel">
+          <h3>Artifact Specifications</h3>
+          <dl class="spec-list">
+            <div class="spec-row">
+              <dt>Heritage Classification</dt>
+              <dd>{{ artifact.origin_classification }}</dd>
+            </div>
+            <div class="spec-row">
+              <dt>Category</dt>
+              <dd>{{ artifact.category }}</dd>
+            </div>
+            <div class="spec-row">
+              <dt>Historical Era</dt>
+              <dd>{{ artifact.era }}</dd>
+            </div>
+            <div class="spec-row">
+              <dt>Region / Provenance</dt>
+              <dd>{{ artifact.region }}</dd>
+            </div>
+            {% if artifact.materials %}
+              <div class="spec-row">
+                <dt>Materials &amp; Metallurgy</dt>
+                <dd>{{ artifact.materials }}</dd>
+              </div>
+            {% endif %}
+            {% if artifact.dimensions %}
+              <div class="spec-row">
+                <dt>Typical Dimensions</dt>
+                <dd>{{ artifact.dimensions }}</dd>
+              </div>
+            {% endif %}
+            <div class="spec-row" style="border-bottom: none; padding-bottom: 0;">
+              <dt>Active 3D Visualization</dt>
+              <dd>
+                {% if artifact.active_render_method == 'local_glb' %}
+                  Local GLB / Three.js OrbitControls
+                {% elif artifact.active_render_method == 'sketchfab' %}
+                  Official Sketchfab Interactive Embed
+                {% else %}
+                  Pending 3D Source
+                {% endif %}
+              </dd>
+            </div>
+          </dl>
+        </div>
+
+        {% if current_user.is_authenticated %}
+          <div class="spec-panel">
+            <h3>Curator Actions</h3>
+            <a href="{{ url_for('admin.edit_artifact', artifact_id=artifact.id) }}" class="btn-secondary" style="width: 100%;">
+              Edit This Exhibit in Admin Studio
+            </a>
+          </div>
+        {% endif %}
+
+        <div class="spec-panel">
+          <h3>Navigate Exhibition</h3>
+          <div style="display: flex; flex-direction: column; gap: 10px;">
+            {% if prev_artifact %}
+              <a href="{{ url_for('public.artifact_detail', slug=prev_artifact.slug) }}" class="btn-tool" style="justify-content: space-between;">
+                <span>&larr; Previous</span>
+                <strong>{{ prev_artifact.name }}</strong>
+              </a>
+            {% endif %}
+            {% if next_artifact %}
+              <a href="{{ url_for('public.artifact_detail', slug=next_artifact.slug) }}" class="btn-tool" style="justify-content: space-between;">
+                <strong>{{ next_artifact.name }}</strong>
+                <span>Next &rarr;</span>
+              </a>
+            {% endif %}
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+{% endblock %}

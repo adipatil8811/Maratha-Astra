@@ -1,0 +1,328 @@
+{% extends "base.html" %}
+{% from "_filter_bar.html" import render_filter_system %}
+
+{% block title %}Interactive Maratha Heritage Map | MARATHA ASTRA{% endblock %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">
+{% endblock %}
+
+{% block content %}
+  <header class="exhibition-header">
+    <div class="container">
+      <span class="eyebrow">Section 6 &middot; Geographic &amp; Strategic Exploration</span>
+      <h1>MARATHA HERITAGE MAP</h1>
+      <p class="subtitle">
+        Explore verified coordinates of hill forts, coastal sea fortresses, historic battlefields, capitals, and confederate centres across India.
+      </p>
+      <div class="gold-divider"></div>
+    </div>
+  </header>
+
+  <section class="container">
+    {% set loc_type_pills = [{'label': 'All Locations', 'active': true, 'data_attrs': {'loc-type': ''}}] %}
+    {% for lt in location_types %}
+      {% set _ = loc_type_pills.append({'label': lt, 'active': false, 'data_attrs': {'loc-type': lt}}) %}
+    {% endfor %}
+
+    {% call render_filter_system(
+      panel_id='map-filter-panel',
+      page_key='map',
+      reset_url=url_for('public.heritage_map'),
+      search_placeholder='Search fort, battle, capital, or region...',
+      search_aria_label='Search Maratha heritage map sites',
+      pill_groups=[{
+        'label': 'Historical Site Types',
+        'aria_label': 'Filter heritage map by site type',
+        'pills': loc_type_pills
+      }],
+      total_results=locations|length,
+      item_label='sites',
+      client_mode=true
+    ) %}
+      <span style="font-size: 0.8rem; color: var(--stone-muted);">Click any map marker or location chip to inspect historical context.</span>
+    {% endcall %}
+
+    <!-- Quick Location Chips -->
+    <div class="related-chips" style="margin: 14px 0 18px;" id="map-quick-chips">
+      {% for loc in locations %}
+        <button
+          type="button"
+          class="related-chip"
+          data-select-loc="{{ loc.slug }}"
+          data-loc-type="{{ loc.location_type }}"
+          data-loc-text="{{ (loc.name ~ ' ' ~ loc.location_type ~ ' ' ~ loc.modern_region ~ ' ' ~ loc.significance)|lower }}"
+          style="cursor: pointer;"
+        >
+          <span>{{ loc.name }}</span>
+          <span class="category-badge">{{ loc.location_type }}</span>
+        </button>
+      {% endfor %}
+    </div>
+
+    <div class="map-workspace">
+      <div id="heritage-leaflet-map" class="heritage-leaflet-box" aria-label="Interactive Map of Maratha Heritage Sites"></div>
+
+      <aside class="map-inspector-panel" id="map-inspector">
+        <div class="map-inspector-photo" id="insp-photo-wrap">
+          <span style="color: var(--bronze-light); font-family: var(--font-display);">Select a Site Marker</span>
+        </div>
+        <div class="map-inspector-body">
+          <div class="exhibit-badges" style="margin-bottom: 8px;">
+            <span class="origin-badge is-maratha" id="insp-type">Heritage Location</span>
+            <span class="category-badge" id="insp-coords">Coordinates</span>
+          </div>
+          <h2 id="insp-name" style="margin-bottom: 4px; font-size: 1.5rem;">Select a Marker</h2>
+          <p id="insp-region" style="color: var(--bronze-light); font-size: 0.88rem; margin-top: 0;"></p>
+          <p id="insp-significance" style="color: var(--ivory-text); font-family: var(--font-editorial); font-size: 1.15rem;"></p>
+          <div id="insp-meta" style="font-size: 0.86rem; color: var(--ivory-soft); margin-bottom: 16px;"></div>
+          <div id="insp-links" style="display: flex; flex-wrap: wrap; gap: 10px;"></div>
+          <p id="insp-attribution" style="font-size: 0.76rem; color: var(--stone-muted); margin-top: 18px;"></p>
+        </div>
+      </aside>
+    </div>
+  </section>
+{% endblock %}
+
+{% block extra_scripts %}
+  <script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}"></script>
+  <script>
+    const LOCATIONS = [
+      {% for loc in locations %}
+        {
+          slug: {{ loc.slug|tojson }},
+          name: {{ loc.name|tojson }},
+          location_type: {{ loc.location_type|tojson }},
+          modern_region: {{ loc.modern_region|tojson }},
+          lat: {{ loc.latitude }},
+          lng: {{ loc.longitude }},
+          significance: {{ loc.significance|tojson }},
+          photo_url: {{ (url_for('static', filename=loc.photo_path) if loc.photo_path else '')|tojson }},
+          photo_attribution: {{ loc.photo_attribution|tojson }},
+          personalities: {{ loc.associated_personalities_text|tojson }},
+          events: {{ loc.related_events_text|tojson }},
+          fort_url: {{ (url_for('public.fort_detail', slug=loc.fort.slug) if loc.fort else '')|tojson }},
+          battle_url: {{ (url_for('public.battle_detail', slug=loc.battle.slug) if loc.battle else '')|tojson }}
+        }{% if not loop.last %},{% endif %}
+      {% endfor %}
+    ];
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const colorMap = {
+        'Fort': '#c59220',
+        'Naval Base': '#1f6f9f',
+        'Battlefield': '#b83724',
+        'Historical Capital': '#8b5a14',
+        'Regional Centre': '#6d4c2f'
+      };
+
+      const inspector = {
+        photoWrap: document.getElementById('insp-photo-wrap'),
+        type: document.getElementById('insp-type'),
+        coords: document.getElementById('insp-coords'),
+        name: document.getElementById('insp-name'),
+        region: document.getElementById('insp-region'),
+        sig: document.getElementById('insp-significance'),
+        meta: document.getElementById('insp-meta'),
+        links: document.getElementById('insp-links'),
+        attr: document.getElementById('insp-attribution'),
+      };
+
+      function showLocation(loc, mapInstance) {
+        if (!loc) return;
+        inspector.type.textContent = loc.location_type;
+        inspector.coords.textContent = `${loc.lat.toFixed(4)}° N, ${loc.lng.toFixed(4)}° E`;
+        inspector.name.textContent = loc.name;
+        inspector.region.textContent = loc.modern_region;
+        inspector.sig.textContent = loc.significance;
+
+        let metaHtml = '';
+        if (loc.personalities) metaHtml += `<div><strong style="color:var(--gold-primary);">Associated Personalities:</strong> ${loc.personalities}</div>`;
+        if (loc.events) metaHtml += `<div style="margin-top:6px;"><strong style="color:var(--gold-primary);">Key Historical Events:</strong> ${loc.events}</div>`;
+        inspector.meta.innerHTML = metaHtml;
+
+        let linkHtml = '';
+        if (loc.fort_url) linkHtml += `<a href="${loc.fort_url}" class="btn-primary" style="padding:8px 14px; font-size:0.8rem;">Open Fort Page &rarr;</a>`;
+        if (loc.battle_url) linkHtml += `<a href="${loc.battle_url}" class="btn-secondary" style="padding:8px 14px; font-size:0.8rem;">Open Battle Archive &rarr;</a>`;
+        inspector.links.innerHTML = linkHtml;
+
+        if (loc.photo_url) {
+          inspector.photoWrap.innerHTML = `<img src="${loc.photo_url}" alt="${loc.name}">`;
+          inspector.attr.textContent = loc.photo_attribution;
+        } else {
+          inspector.photoWrap.innerHTML = `<span style="color: var(--bronze-light); font-family: var(--font-display); padding: 18px; text-align:center;">${loc.name}<br><small style="color:var(--stone-muted);">Archival Location Photo Pending</small></span>`;
+          inspector.attr.textContent = '';
+        }
+
+        if (mapInstance) {
+          mapInstance.setView([loc.lat, loc.lng], Math.max(mapInstance.getZoom(), 8), { animate: true });
+        }
+      }
+
+      let map = null;
+      const markers = [];
+      if (typeof L !== 'undefined') {
+        map = L.map('heritage-leaflet-map').setView([19.2, 74.8], 6);
+
+        const voyagerLayer = L.tileLayer('/tiles/voyager/{z}/{x}/{y}.png', {
+          attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+          maxZoom: 18
+        });
+        const darkLayer = L.tileLayer('/tiles/dark_all/{z}/{x}/{y}.png', {
+          attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+          maxZoom: 18
+        });
+
+        voyagerLayer.addTo(map);
+        L.control.layers(
+          {
+            'Carto Voyager': voyagerLayer,
+            'Obsidian Dark': darkLayer
+          },
+          null,
+          { position: 'topright' }
+        ).addTo(map);
+
+        LOCATIONS.forEach((loc) => {
+          const c = colorMap[loc.location_type] || '#c59220';
+          const marker = L.circleMarker([loc.lat, loc.lng], {
+            radius: 8,
+            color: '#1b1610',
+            weight: 2,
+            fillColor: c,
+            fillOpacity: 0.94
+          }).addTo(map);
+          marker.bindTooltip(`${loc.name} (${loc.location_type})`);
+          marker.on('click', () => showLocation(loc, map));
+          markers.push({ loc, marker });
+        });
+      }
+
+      // Global Filter System integration for Map Markers & Quick Chips
+      const mapFilterSys = document.querySelector('[data-filter-system][data-filter-key="map"]');
+      const typePills = Array.from(document.querySelectorAll('#map-filter-panel [data-loc-type]'));
+      const mapSearchInput = mapFilterSys ? mapFilterSys.querySelector('[data-client-search-input]') : null;
+      const mapToggleBtn = mapFilterSys ? mapFilterSys.querySelector('[data-filter-toggle]') : null;
+      const mapCountBadge = mapFilterSys ? mapFilterSys.querySelector('[data-filter-count]') : null;
+      const mapClearBtn = mapFilterSys ? mapFilterSys.querySelector('[data-clear-filters]') : null;
+      const mapActiveStrip = mapFilterSys ? mapFilterSys.querySelector('[data-active-strip]') : null;
+      const mapActiveChips = mapFilterSys ? mapFilterSys.querySelector('[data-active-chips]') : null;
+      const mapResultCount = mapFilterSys ? mapFilterSys.querySelector('[data-result-count]') : null;
+
+      const mapParams = new URLSearchParams(window.location.search);
+      let activeLocType = mapParams.get('type') || '';
+      if (mapSearchInput && mapParams.get('q')) {
+        mapSearchInput.value = mapParams.get('q');
+      }
+
+      function makeMapChip(label, onClear) {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'active-filter-chip';
+        const txt = document.createElement('span');
+        txt.textContent = label;
+        const x = document.createElement('span');
+        x.setAttribute('aria-hidden', 'true');
+        x.textContent = '×';
+        chip.appendChild(txt);
+        chip.appendChild(x);
+        chip.addEventListener('click', onClear);
+        return chip;
+      }
+
+      function applyMapFilters() {
+        const q = (mapSearchInput ? mapSearchInput.value : '').trim();
+        const qLower = q.toLowerCase();
+        let visibleCount = 0;
+
+        typePills.forEach((p) => {
+          const isAct = p.dataset.locType === activeLocType;
+          p.classList.toggle('active', isAct);
+          p.setAttribute('aria-pressed', isAct ? 'true' : 'false');
+        });
+
+        document.querySelectorAll('#map-quick-chips [data-select-loc]').forEach((chip) => {
+          const matchType = !activeLocType || chip.dataset.locType === activeLocType;
+          const matchText = !qLower || (chip.dataset.locText || '').includes(qLower);
+          const show = matchType && matchText;
+          chip.style.display = show ? 'inline-flex' : 'none';
+          if (show) visibleCount += 1;
+        });
+
+        markers.forEach(({ loc, marker }) => {
+          if (!map) return;
+          const matchType = !activeLocType || loc.location_type === activeLocType;
+          const hay = `${loc.name} ${loc.location_type} ${loc.modern_region} ${loc.significance}`.toLowerCase();
+          const matchText = !qLower || hay.includes(qLower);
+          if (matchType && matchText) {
+            if (!map.hasLayer(marker)) marker.addTo(map);
+          } else {
+            if (map.hasLayer(marker)) map.removeLayer(marker);
+          }
+        });
+
+        const nextParams = new URLSearchParams();
+        if (activeLocType) nextParams.set('type', activeLocType);
+        if (q) nextParams.set('q', q);
+        const qs = nextParams.toString();
+        window.history.replaceState(null, '', qs ? `${window.location.pathname}?${qs}` : window.location.pathname);
+
+        const activeCount = (activeLocType ? 1 : 0) + (q ? 1 : 0);
+        if (mapToggleBtn) mapToggleBtn.classList.toggle('has-active', activeCount > 0);
+        if (mapCountBadge) {
+          mapCountBadge.textContent = String(activeCount);
+          mapCountBadge.hidden = activeCount === 0;
+        }
+        if (mapClearBtn) mapClearBtn.hidden = activeCount === 0;
+        if (mapActiveStrip) mapActiveStrip.hidden = activeCount === 0;
+        if (mapResultCount) mapResultCount.textContent = `${visibleCount} sites`;
+
+        if (mapActiveChips) {
+          mapActiveChips.replaceChildren();
+          if (activeLocType) {
+            mapActiveChips.appendChild(makeMapChip(`Type: ${activeLocType}`, () => {
+              activeLocType = '';
+              applyMapFilters();
+            }));
+          }
+          if (q) {
+            mapActiveChips.appendChild(makeMapChip(`Search: "${q}"`, () => {
+              if (mapSearchInput) mapSearchInput.value = '';
+              applyMapFilters();
+            }));
+          }
+        }
+      }
+
+      typePills.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const chosen = btn.dataset.locType;
+          activeLocType = chosen && activeLocType === chosen ? '' : chosen;
+          applyMapFilters();
+        });
+      });
+
+      if (mapSearchInput) mapSearchInput.addEventListener('input', applyMapFilters);
+      if (mapClearBtn) {
+        mapClearBtn.addEventListener('click', () => {
+          activeLocType = '';
+          if (mapSearchInput) mapSearchInput.value = '';
+          applyMapFilters();
+        });
+      }
+
+      applyMapFilters();
+
+      document.querySelectorAll('[data-select-loc]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const found = LOCATIONS.find((l) => l.slug === btn.dataset.selectLoc);
+          showLocation(found, map);
+        });
+      });
+
+      if (LOCATIONS.length) {
+        showLocation(LOCATIONS[0], null);
+      }
+    });
+  </script>
+{% endblock %}

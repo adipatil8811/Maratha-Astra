@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% from "_filter_bar.html" import render_filter_system %}
+
+{% block title %}Artifact Exhibitions | MARATHA ASTRA{% endblock %}
+
+{% block content %}
+  <header class="exhibition-header">
+    <div class="container">
+      <span class="eyebrow">Complete Curatorial Index</span>
+      <h1>ARTIFACT EXHIBITIONS</h1>
+      <p class="subtitle">
+        Historical essays, archival photography, museum provenance distinctions, and interactive 3D studies.
+      </p>
+      <div class="gold-divider"></div>
+    </div>
+  </header>
+
+  <section class="container home-section">
+    {% set weapon_pills = [
+      {'label': 'All Exhibits', 'href': url_for('public.artifacts_index', q=search_q or None), 'active': not selected_category and not selected_origin},
+      {'label': 'Maratha-Associated', 'href': url_for('public.artifacts_index', origin=None if selected_origin == 'maratha' else 'maratha', category=selected_category or None, q=search_q or None), 'active': selected_origin == 'maratha'},
+      {'label': 'Broader Indian & Deccani', 'href': url_for('public.artifacts_index', origin=None if selected_origin == 'broader' else 'broader', category=selected_category or None, q=search_q or None), 'active': selected_origin == 'broader'}
+    ] %}
+    {% for cat in categories %}
+      {% set _ = weapon_pills.append({
+        'label': cat,
+        'href': url_for('public.artifacts_index', category=None if selected_category == cat else cat, origin=selected_origin or None, q=search_q or None),
+        'active': selected_category == cat
+      }) %}
+    {% endfor %}
+
+    {% set active_filters = [] %}
+    {% if selected_origin %}
+      {% set _ = active_filters.append({
+        'label': 'Provenance: ' ~ ('Maratha-Associated' if selected_origin == 'maratha' else 'Broader Indian & Deccani'),
+        'clear_href': url_for('public.artifacts_index', category=selected_category or None, q=search_q or None)
+      }) %}
+    {% endif %}
+    {% if selected_category %}
+      {% set _ = active_filters.append({
+        'label': 'Category: ' ~ selected_category,
+        'clear_href': url_for('public.artifacts_index', origin=selected_origin or None, q=search_q or None)
+      }) %}
+    {% endif %}
+    {% if search_q %}
+      {% set _ = active_filters.append({
+        'label': 'Search: "' ~ search_q ~ '"',
+        'clear_href': url_for('public.artifacts_index', origin=selected_origin or None, category=selected_category or None)
+      }) %}
+    {% endif %}
+
+    {{ render_filter_system(
+      panel_id='artifacts-filter-panel',
+      page_key='artifacts',
+      reset_url=url_for('public.artifacts_index'),
+      search_action=url_for('public.artifacts_index'),
+      search_q=search_q,
+      search_placeholder='Search artifact catalogue...',
+      search_aria_label='Search artifact catalogue',
+      pill_groups=[{
+        'label': 'Provenance & Weapon Categories',
+        'aria_label': 'Filter artifact catalogue by provenance or weapon category',
+        'pills': weapon_pills
+      }],
+      hidden_params=[('category', selected_category), ('origin', selected_origin)],
+      active_filters=active_filters,
+      total_results=artifacts|length,
+      item_label='artifacts'
+    ) }}
+
+    {% if not artifacts %}
+      <div class="exhibit-card" style="padding: 44px 24px; text-align: center; margin: 28px 0 64px;">
+        <h2>No Matching Artifacts Found</h2>
+        <p style="color: var(--ivory-soft);">Reset category or search filters to view the full weapon archive.</p>
+        <a href="{{ url_for('public.artifacts_index') }}" class="btn-secondary">Clear Filters</a>
+      </div>
+    {% else %}
+    <div class="artifact-grid" style="margin-top: 24px;">
+      {% for item in artifacts %}
+        <article class="artifact-tile">
+          <div class="artifact-tile-media media-weapon">
+            {% if item.primary_photo_path %}
+              <img src="{{ url_for('static', filename=item.primary_photo_path) }}" alt="{{ item.name }}" loading="lazy">
+            {% else %}
+              <div class="artifact-tile-placeholder">3D SPECIMEN EXHIBIT</div>
+            {% endif %}
+          </div>
+          <div class="artifact-tile-body">
+            <div class="exhibit-badges">
+              <span class="origin-badge {% if 'Maratha' in item.origin_classification %}is-maratha{% endif %}">
+                {{ item.origin_classification }}
+              </span>
+              <span class="category-badge">{{ item.category }}</span>
+            </div>
+            <h3>{{ item.name }}</h3>
+            <p>{{ item.short_description }}</p>
+            <div class="card-actions">
+              <a href="{{ url_for('public.artifact_detail', slug=item.slug) }}" class="btn-primary" style="padding: 8px 14px; font-size: 0.78rem;">
+                Open Exhibition
+              </a>
+              <a href="{{ url_for('public.models_exhibition') }}#exhibit-{{ item.slug }}" class="btn-secondary" style="padding: 8px 14px; font-size: 0.78rem;">
+                3D Gallery View
+              </a>
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </section>
+{% endblock %}

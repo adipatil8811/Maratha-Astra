@@ -1,0 +1,173 @@
+{% macro render_filter_system(
+  panel_id,
+  page_key,
+  reset_url,
+  search_action='',
+  search_q='',
+  search_placeholder='Search collection...',
+  search_aria_label='Search museum exhibits',
+  pill_groups=[],
+  hidden_params=[],
+  active_filters=[],
+  total_results=none,
+  item_label='results',
+  client_mode=false
+) %}
+<div
+  class="filter-system"
+  data-filter-system
+  data-filter-key="{{ page_key }}"
+  {% if client_mode %}data-client-filter{% endif %}
+>
+  <div class="filter-bar">
+    <div class="filter-bar-top">
+      <div class="filter-bar-primary">
+        <button
+          type="button"
+          class="btn-filter-toggle {% if active_filters|length > 0 %}has-active{% endif %}"
+          data-filter-toggle
+          aria-expanded="false"
+          aria-controls="{{ panel_id }}"
+        >
+          <svg class="filter-btn-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <polygon points="3 5 21 5 14 13.5 14 19 10 21 10 13.5 3 5"></polygon>
+          </svg>
+          <span>Filter</span>
+          {% if active_filters|length > 0 %}
+            <span class="filter-count-badge" data-filter-count>{{ active_filters|length }}</span>
+          {% elif client_mode %}
+            <span class="filter-count-badge" data-filter-count hidden>0</span>
+          {% endif %}
+          <span class="filter-chevron" aria-hidden="true">&#9662;</span>
+        </button>
+
+        {% if client_mode %}
+          <div class="filter-search-form">
+            <input
+              type="search"
+              class="search-input"
+              data-client-search-input
+              value="{{ search_q }}"
+              placeholder="{{ search_placeholder }}"
+              aria-label="{{ search_aria_label }}"
+            >
+          </div>
+          <button
+            type="button"
+            class="btn-clear-filters"
+            data-clear-filters
+            {% if active_filters|length == 0 %}hidden{% endif %}
+          >
+            Clear Filters
+          </button>
+        {% else %}
+          <form method="get" action="{{ search_action or reset_url }}" class="filter-search-form">
+            {% for pname, pval in hidden_params %}
+              {% if pval %}
+                <input type="hidden" name="{{ pname }}" value="{{ pval }}">
+              {% endif %}
+            {% endfor %}
+            <input
+              type="search"
+              name="q"
+              class="search-input"
+              value="{{ search_q }}"
+              placeholder="{{ search_placeholder }}"
+              aria-label="{{ search_aria_label }}"
+            >
+            <button type="submit" class="btn-tool">Search</button>
+          </form>
+          {% if active_filters|length > 0 %}
+            <a href="{{ reset_url }}" class="btn-clear-filters" data-clear-filters>
+              Clear Filters
+            </a>
+          {% endif %}
+        {% endif %}
+      </div>
+
+      {% if caller is defined %}
+        {% set extra_html = caller() %}
+        {% if extra_html|trim %}
+          <div class="filter-bar-extra">
+            {{ extra_html|safe }}
+          </div>
+        {% endif %}
+      {% endif %}
+    </div>
+
+    {% if client_mode %}
+      <div class="active-filter-strip" data-active-strip {% if active_filters|length == 0 %}hidden{% endif %}>
+        <span class="active-filter-label">Active:</span>
+        <div class="active-filter-chips" data-active-chips></div>
+        {% if total_results is not none %}
+          <span class="active-filter-count" data-result-count>{{ total_results }} {{ item_label }}</span>
+        {% endif %}
+      </div>
+    {% elif active_filters|length > 0 %}
+      <div class="active-filter-strip">
+        <span class="active-filter-label">Active:</span>
+        <div class="active-filter-chips">
+          {% for af in active_filters %}
+            <a href="{{ af.clear_href }}" class="active-filter-chip" title="Remove filter: {{ af.label }}">
+              <span>{{ af.label }}</span>
+              <span aria-hidden="true">&times;</span>
+            </a>
+          {% endfor %}
+        </div>
+        {% if total_results is not none %}
+          <span class="active-filter-count">{{ total_results }} {{ item_label }}</span>
+        {% endif %}
+      </div>
+    {% endif %}
+
+    <div
+      id="{{ panel_id }}"
+      class="filter-drawer"
+      data-filter-drawer
+      aria-hidden="true"
+    >
+      <div class="filter-drawer-inner">
+        <div class="filter-drawer-card">
+          {% for group in pill_groups %}
+            <div class="filter-group">
+              {% if group.label %}
+                <div class="filter-group-label">{{ group.label }}</div>
+              {% endif %}
+              <div
+                class="filter-pills"
+                role="{{ 'group' if client_mode else 'navigation' }}"
+                aria-label="{{ group.aria_label or 'Collection filters' }}"
+              >
+                {% for pill in group.pills %}
+                  {% if pill.href is defined and pill.href is not none %}
+                    <a
+                      href="{{ pill.href }}"
+                      class="pill {% if pill.active %}active{% endif %}"
+                      {% if pill.active %}aria-current="true"{% endif %}
+                    >
+                      {{ pill.label }}
+                    </a>
+                  {% else %}
+                    <button
+                      type="button"
+                      class="pill {% if pill.active %}active{% endif %}"
+                      aria-pressed="{{ 'true' if pill.active else 'false' }}"
+                      {% if pill.data_attrs %}
+                        {% for dk, dv in pill.data_attrs.items() %}
+                          data-{{ dk }}="{{ dv }}"
+                        {% endfor %}
+                      {% endif %}
+                    >
+                      {{ pill.label }}
+                    </button>
+                  {% endif %}
+                {% endfor %}
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endmacro %}

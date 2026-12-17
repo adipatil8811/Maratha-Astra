@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}MARATHA ASTRA | Digital Museum of Maratha History, Warriors, Forts &amp; Arms{% endblock %}</title>
+  <meta name="description" content="{% block meta_description %}MARATHA ASTRA is a digital heritage museum preserving historic Maratha weapons in 3D, great warriors, Chhatrapati Shivaji Maharaj, forts, battles, naval history, and statecraft.{% endblock %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/museum.css') }}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <nav class="site-nav" aria-label="Primary Museum Navigation">
+    <div class="container nav-inner">
+      <a class="brand-mark" href="{{ url_for('public.home') }}">
+        <span class="brand-crest" aria-hidden="true">&#9876;</span>
+        <span class="brand-text">
+          <strong>MARATHA ASTRA</strong>
+          <span>Digital History &amp; Heritage Museum</span>
+        </span>
+      </a>
+
+      <button
+        id="primary-nav-toggle"
+        class="nav-toggle"
+        type="button"
+        data-nav-toggle
+        aria-expanded="false"
+        aria-controls="primary-nav-links"
+        aria-label="Toggle navigation menu"
+      >&#9776;</button>
+
+      <ul id="primary-nav-links" class="nav-links" data-nav-links>
+        <li>
+          <a href="{{ url_for('public.home') }}" class="{% if request.endpoint == 'public.home' %}active{% endif %}">Home</a>
+        </li>
+        <li class="nav-item-dropdown">
+          <div class="nav-dropdown-trigger-wrap">
+            <a href="{{ url_for('public.models_exhibition') }}" class="nav-cta {% if request.endpoint in ['public.models_exhibition', 'public.artifacts_index', 'public.artifact_detail'] %}active{% endif %}">
+              Weapons 3D
+            </a>
+            <button type="button" class="nav-submenu-btn" data-submenu-toggle aria-expanded="false" aria-label="Toggle Weapons submenu">&#9662;</button>
+          </div>
+          <ul class="nav-dropdown-menu">
+            <li><a href="{{ url_for('public.models_exhibition') }}">3D Weapons Exhibition</a></li>
+            <li><a href="{{ url_for('public.artifacts_index') }}">Artifact Catalogue</a></li>
+          </ul>
+        </li>
+        <li>
+          <a href="{{ url_for('public.warriors_index') }}" class="{% if request.endpoint in ['public.warriors_index', 'public.warrior_detail'] %}active{% endif %}">Warriors</a>
+        </li>
+        <li>
+          <a href="{{ url_for('public.battles_index') }}" class="{% if request.endpoint in ['public.battles_index', 'public.battle_detail'] %}active{% endif %}">Battles</a>
+        </li>
+        <li>
+          <a href="{{ url_for('public.forts_index') }}" class="{% if request.endpoint in ['public.forts_index', 'public.fort_detail'] %}active{% endif %}">Forts</a>
+        </li>
+        <li class="nav-item-dropdown">
+          <div class="nav-dropdown-trigger-wrap">
+            <a href="{{ url_for('public.maratha_empire') }}" class="{% if request.endpoint in ['public.maratha_empire', 'public.naval_history', 'public.administration_culture', 'public.about_museum'] %}active{% endif %}">
+              Empire &amp; Heritage
+            </a>
+            <button type="button" class="nav-submenu-btn" data-submenu-toggle aria-expanded="false" aria-label="Toggle Empire and Heritage submenu">&#9662;</button>
+          </div>
+          <ul class="nav-dropdown-menu">
+            <li><a href="{{ url_for('public.maratha_empire') }}">The Maratha Empire</a></li>
+            <li><a href="{{ url_for('public.naval_history') }}">Maratha Naval History</a></li>
+            <li><a href="{{ url_for('public.administration_culture') }}">Administration &amp; Documents</a></li>
+            <li><a href="{{ url_for('public.about_museum') }}">About &amp; Source Methodology</a></li>
+          </ul>
+        </li>
+        <li>
+          <a href="{{ url_for('public.timeline_page') }}" class="{% if request.endpoint == 'public.timeline_page' %}active{% endif %}">Timeline</a>
+        </li>
+        <li>
+          <a href="{{ url_for('public.heritage_map') }}" class="{% if request.endpoint == 'public.heritage_map' %}active{% endif %}">Heritage Map</a>
+        </li>
+        <li>
+          <button type="button" class="nav-search-btn" data-open-search aria-label="Open Museum Search Archive" title="Search Museum Archive">
+            <svg class="nav-icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"></circle>
+              <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+            </svg>
+            <span>Search</span>
+          </button>
+        </li>
+        <li>
+          {% if current_user.is_authenticated %}
+            <a href="{{ url_for('admin.dashboard') }}" class="{% if request.blueprint == 'admin' %}active{% endif %}">Curator</a>
+          {% else %}
+            <a href="{{ url_for('admin.login') }}" class="{% if request.blueprint == 'admin' %}active{% endif %}">Admin</a>
+          {% endif %}
+        </li>
+      </ul>
+    </div>
+  </nav>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flash-stack" role="status">
+        {% for category, message in messages %}
+          <div class="flash flash-{{ category }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <main id="main-content" tabindex="-1">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong style="color: var(--gold-primary); font-family: var(--font-display); letter-spacing: 0.1em;">MARATHA ASTRA</strong>
+        <span> &middot; A Digital Preservation of Maratha History, Heroism &amp; Heritage</span>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+        <a href="{{ url_for('public.models_exhibition') }}">3D Weapons</a> &middot;
+        <a href="{{ url_for('public.warriors_index') }}">Warriors</a> &middot;
+        <a href="{{ url_for('public.battles_index') }}">Battles</a> &middot;
+        <a href="{{ url_for('public.forts_index') }}">Forts</a> &middot;
+        <a href="{{ url_for('public.maratha_empire') }}">Empire</a> &middot;
+        <a href="{{ url_for('public.naval_history') }}">Naval</a> &middot;
+        <a href="{{ url_for('public.administration_culture') }}">Administration</a> &middot;
+        <a href="{{ url_for('public.timeline_page') }}">Timeline</a> &middot;
+        <a href="{{ url_for('public.heritage_map') }}">Map</a> &middot;
+        <a href="{{ url_for('public.about_museum') }}">About</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Archival Photography Modal -->
+  <div id="photo-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-photo-title" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="modal-photo-title" style="margin: 0; font-size: 1.05rem;">Archival Photograph</h3>
+        <button type="button" class="btn-tool" data-close-modal aria-label="Close archival photograph dialog">Close &#10005;</button>
+      </div>
+      <div class="modal-body">
+        <img id="modal-photo-img" src="" alt="Archival museum artifact image">
+        <p id="modal-photo-attribution" class="modal-caption"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Global Museum Search Modal -->
+  <div id="search-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="search-modal-title" aria-hidden="true">
+    <div class="modal-card modal-card--search">
+      <div class="modal-head">
+        <h3 id="search-modal-title" style="margin: 0; font-size: 1.05rem;">Search Museum Archive</h3>
+        <button type="button" class="btn-tool" data-close-search aria-label="Close search dialog">Close &#10005;</button>
+      </div>
+      <div class="modal-body" style="text-align: left;">
+        <label for="global-search-input" class="eyebrow" style="display: block; margin-bottom: 8px;">Weapons, Warriors, Forts &amp; Battles</label>
+        <input
+          id="global-search-input"
+          type="search"
+          class="search-input search-modal-field"
+          placeholder="Search weapons, warriors, forts, or battles (e.g. Shivaji, Raigad, Pata, Pratapgad)..."
+        >
+        <div id="global-search-results" class="search-results-box" role="region" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="{{ url_for('static', filename='js/exhibition.js') }}"></script>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

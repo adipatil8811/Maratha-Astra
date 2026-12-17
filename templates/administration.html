@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block title %}Maratha Administration, Culture &amp; Historical Documents | MARATHA ASTRA{% endblock %}
+
+{% block content %}
+  <header class="exhibition-header">
+    <div class="container">
+      <span class="eyebrow">Section F &middot; Statecraft, Law, Scripts &amp; Primary Sources</span>
+      <h1>ADMINISTRATION, CULTURE &amp; DOCUMENTS</h1>
+      <p class="subtitle">
+        Ashtapradhan governance, revenue and fort accountability, Modi-script correspondence, and state edicts.
+      </p>
+      <div class="gold-divider"></div>
+    </div>
+  </header>
+
+  <section class="container container-narrow" style="padding: 36px 24px 68px;">
+    <!-- Ashtapradhan Architectural Diagram Grid -->
+    <div class="dossier-card" style="margin-bottom: 34px;">
+      <span class="eyebrow">1674 Constitutional Architecture</span>
+      <h2>The Ashtapradhan Mandal (Council of Eight Ministers)</h2>
+      <p style="color: var(--ivory-soft); margin-top: 0;">
+        Under Chhatrapati Shivaji Maharaj, ministers held distinct non-hereditary salaried offices accountable directly to the sovereign:
+      </p>
+      <div class="council-grid">
+        <div class="council-tile"><h4>1. Peshwa</h4><p>Mukhya Pradhan; general administration &amp; executive state seal.</p></div>
+        <div class="council-tile"><h4>2. Amatya</h4><p>Majumdar; public finance, state income, and treasury audit.</p></div>
+        <div class="council-tile"><h4>3. Sachiv</h4><p>Surnis; royal correspondence, land charters, and archival records.</p></div>
+        <div class="council-tile"><h4>4. Mantri</h4><p>Waqianavis; interior intelligence, household, and court chronicle.</p></div>
+        <div class="council-tile"><h4>5. Senapati</h4><p>Sar-naubat; commander-in-chief of cavalry &amp; infantry.</p></div>
+        <div class="council-tile"><h4>6. Sumant</h4><p>Dabir; foreign affairs, envoys, and treaty negotiations.</p></div>
+        <div class="council-tile"><h4>7. Nyayadhish</h4><p>Chief Justice; civil and criminal jurisprudence across the realm.</p></div>
+        <div class="council-tile"><h4>8. Panditrao</h4><p>Ecclesiastical grants, learning patronage, and charitable endowments.</p></div>
+      </div>
+    </div>
+
+    <!-- Topics Essays -->
+    <div style="display: flex; flex-direction: column; gap: 30px; margin-bottom: 48px;">
+      {% for topic in topics %}
+        <article class="exhibit-card">
+          <div class="exhibit-body">
+            <span class="origin-badge is-maratha" style="margin-bottom: 8px;">Governance &amp; Culture</span>
+            <h2 class="exhibit-title">{{ topic.title }}</h2>
+            {% if topic.subtitle %}<p class="exhibit-subtitle" style="margin-bottom: 14px;">{{ topic.subtitle }}</p>{% endif %}
+            <div class="essay-text" style="margin-bottom: 16px;">{{ topic.content }}</div>
+            {% if topic.historiography_notes %}
+              <div class="historiography-box" style="margin-bottom: 14px;">
+                <strong style="color: var(--gold-bright);">Source Basis:</strong>
+                <span style="color: var(--ivory-soft); font-size: 0.9rem;">{{ topic.historiography_notes }}</span>
+              </div>
+            {% endif %}
+            {% if topic.references_list %}
+              <div class="attribution-line">
+                References: {{ topic.references_list|map(attribute='title')|join('; ') }}
+              </div>
+            {% endif %}
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+
+    <!-- Primary Historical Documents & Seals -->
+    <div class="section-heading">
+      <div>
+        <span class="eyebrow">Primary Archival Material</span>
+        <h2>Historical Documents, Treaties &amp; Seals</h2>
+      </div>
+    </div>
+
+    <div class="documents-grid">
+      {% for doc in documents %}
+        <article class="exhibit-card">
+          {% if doc.image_path %}
+            <div class="media-document">
+              <img src="{{ url_for('static', filename=doc.image_path) }}" alt="{{ doc.title }}" loading="lazy">
+            </div>
+          {% else %}
+            <div style="height: 140px; background: #0d0b08; border-bottom: 1px solid var(--border-bronze); display: grid; place-items: center; color: var(--bronze-light); font-family: var(--font-display); text-align: center; padding: 14px;">
+              {{ doc.image_authenticity }}
+            </div>
+          {% endif %}
+          <div class="exhibit-body" style="flex: 1; display: flex; flex-direction: column;">
+            <div class="exhibit-badges" style="margin-bottom: 6px;">
+              <span class="origin-badge is-maratha">{{ doc.document_type }}</span>
+              <span class="category-badge">{{ doc.date_display }}</span>
+            </div>
+            <h3 style="margin-bottom: 6px;">{{ doc.title }}</h3>
+            <div style="font-size: 0.82rem; color: var(--bronze-light); margin-bottom: 10px;">
+              <strong>Issuer:</strong> {{ doc.issuer }} &middot; <strong>Script:</strong> {{ doc.language_script }}
+            </div>
+            <p style="color: var(--ivory-text); font-family: var(--font-editorial); font-size: 1.12rem; margin: 0 0 10px;">
+              {{ doc.summary }}
+            </p>
+            <p style="color: var(--ivory-soft); font-size: 0.88rem; margin: 0 0 14px; flex: 1;">
+              {{ doc.historical_context }}
+            </p>
+            <div class="attribution-line">
+              {{ doc.image_attribution }}
+              {% if doc.image_source_url %}
+                &middot; <a href="{{ doc.image_source_url }}" target="_blank" rel="noopener noreferrer">Archival Source &nearr;</a>
+              {% endif %}
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  </section>
+{% endblock %}

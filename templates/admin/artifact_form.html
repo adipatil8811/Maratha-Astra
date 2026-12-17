@@ -1,0 +1,253 @@
+{% extends "base.html" %}
+
+{% block title %}{% if artifact %}Edit {{ artifact.name }}{% else %}Add Weapon Exhibit{% endif %} | Curator Studio{% endblock %}
+
+{% block content %}
+  <div class="container">
+    {% set active_tab = 'weapons' %}
+    {% include "admin/_admin_nav.html" %}
+  </div>
+  <div class="container container-narrow">
+    <div class="admin-header" style="padding-top: 8px;">
+      <div>
+        <span class="eyebrow">Curator Studio &middot; Artifact Editor</span>
+        <h1 style="margin: 0;">
+          {% if artifact %}Edit Exhibit: {{ artifact.name }}{% else %}Add New 3D Weapon Exhibit{% endif %}
+        </h1>
+      </div>
+      <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <a href="{{ url_for('admin.dashboard') }}" class="btn-secondary">&larr; Back to Dashboard</a>
+        {% if artifact %}
+          <a href="{{ url_for('public.artifact_detail', slug=artifact.slug) }}" class="btn-tool">View Live Page</a>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="form-card">
+      <form method="post" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <h2 style="font-size: 1.25rem; margin-bottom: 16px;">1. Weapon Identity &amp; Historical Provenance</h2>
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="name">Weapon Name *</label>
+            <input id="name" name="name" type="text" required value="{{ artifact.name if artifact else '' }}" placeholder="e.g., Bhala or Pata / Dandpatta">
+          </div>
+
+          <div class="form-field">
+            <label for="slug">URL Slug (Optional)</label>
+            <input id="slug" name="slug" type="text" value="{{ artifact.slug if artifact else '' }}" placeholder="auto-generated-from-name">
+          </div>
+
+          <div class="form-field">
+            <label for="subtitle">Museum Subtitle</label>
+            <input id="subtitle" name="subtitle" type="text" value="{{ artifact.subtitle if artifact else '' }}" placeholder="e.g., Maratha Forearm Gauntlet Sword">
+          </div>
+
+          <div class="form-field">
+            <label for="category">Weapon Category</label>
+            <select id="category" name="category">
+              {% for c in category_choices %}
+                <option value="{{ c }}" {% if artifact and artifact.category == c %}selected{% endif %}>{{ c }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="form-field">
+            <label for="origin_classification">Heritage Classification (Maratha vs. Broader Indian)</label>
+            <select id="origin_classification" name="origin_classification">
+              {% for o in origin_choices %}
+                <option value="{{ o }}" {% if artifact and artifact.origin_classification == o %}selected{% endif %}>{{ o }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="form-field">
+            <label for="era">Historical Era</label>
+            <input id="era" name="era" type="text" value="{{ artifact.era if artifact else '17th – 18th Century CE' }}">
+          </div>
+
+          <div class="form-field">
+            <label for="region">Region / Provenance</label>
+            <input id="region" name="region" type="text" value="{{ artifact.region if artifact else 'Maharashtra & Deccan Plateau' }}">
+          </div>
+
+          <div class="form-field">
+            <label for="materials">Materials &amp; Metallurgy</label>
+            <input id="materials" name="materials" type="text" value="{{ artifact.materials if artifact else '' }}" placeholder="e.g., Wootz Steel Blade, Brass Koftgari Hilt">
+          </div>
+
+          <div class="form-field full">
+            <label for="dimensions">Dimensions &amp; Weight</label>
+            <input id="dimensions" name="dimensions" type="text" value="{{ artifact.dimensions if artifact else '' }}" placeholder="e.g., Overall Length: ~108 cm · Blade: ~88 cm · Weight: ~1.25 kg">
+          </div>
+
+          <div class="form-field full">
+            <label for="origin_notes">Origin &amp; Heritage Distinction Notes</label>
+            <textarea id="origin_notes" name="origin_notes" placeholder="Clarify whether this arm originated in Maratha workshops, Deccan courts, or wider Indian / Indo-Persian traditions...">{{ artifact.origin_notes if artifact else '' }}</textarea>
+          </div>
+        </div>
+
+        <hr style="border: none; border-top: 1px solid var(--border-bronze); margin: 28px 0;">
+
+        <h2 style="font-size: 1.25rem; margin-bottom: 16px;">2. Interactive 3D Model Configuration (Dual Engine)</h2>
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="render_method">Preferred 3D Rendering Method</label>
+            <select id="render_method" name="render_method">
+              <option value="sketchfab" {% if not artifact or artifact.render_method == 'sketchfab' %}selected{% endif %}>
+                Option A — Official Sketchfab Embed
+              </option>
+              <option value="local_glb" {% if artifact and artifact.render_method == 'local_glb' %}selected{% endif %}>
+                Option B — Local GLB / GLTF (Three.js OrbitControls)
+              </option>
+            </select>
+            <span class="form-hint">Both Sketchfab and Local GLB can be populated; visitors can switch live when both exist.</span>
+          </div>
+
+          <div class="form-field">
+            <label for="sketchfab_embed_url">Sketchfab Model or Embed URL</label>
+            <input id="sketchfab_embed_url" name="sketchfab_embed_url" type="text" value="{{ artifact.sketchfab_embed_url if artifact else '' }}" placeholder="https://sketchfab.com/models/<uid>/embed or model URL">
+            <span class="form-hint">Paste a Sketchfab UID, model page link, embed URL, or full &lt;iframe&gt; snippet.</span>
+          </div>
+
+          <div class="form-field">
+            <label for="local_model_file">Upload GLB / GLTF 3D Model File</label>
+            <input id="local_model_file" name="local_model_file" type="file" accept=".glb,.gltf">
+            {% if artifact and artifact.local_model_path %}
+              <span class="form-hint">Current local model: <code>{{ artifact.local_model_path }}</code></span>
+            {% else %}
+              <span class="form-hint">Supports binary .glb or .gltf saved directly to the museum's upload archive.</span>
+            {% endif %}
+          </div>
+
+          <div class="form-field">
+            <label for="existing_local_model">Or Select Existing Museum Local GLB Asset</label>
+            <select id="existing_local_model" name="existing_local_model">
+              <option value="__keep__">-- Keep current ({{ artifact.local_model_path if artifact and artifact.local_model_path else 'none' }}) --</option>
+              <option value="">-- Clear local GLB --</option>
+              {% for mpath in existing_models %}
+                <option value="{{ mpath }}" {% if artifact and artifact.local_model_path == mpath %}selected{% endif %}>{{ mpath }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="form-field full">
+            <label for="model_attribution">3D Model Attribution *</label>
+            <input id="model_attribution" name="model_attribution" type="text" value="{{ artifact.model_attribution if artifact else '' }}" placeholder="e.g., 3D Model: 'Pata Gauntlet Sword' by Akbar (@Indianarmourer) · CC Attribution · Sketchfab">
+          </div>
+
+          <div class="form-field">
+            <label for="model_license">Model License</label>
+            <input id="model_license" name="model_license" type="text" value="{{ artifact.model_license if artifact else '' }}" placeholder="e.g., CC Attribution / Museum Open Educational">
+          </div>
+
+          <div class="form-field">
+            <label for="model_source_url">3D Model Source URL</label>
+            <input id="model_source_url" name="model_source_url" type="url" value="{{ artifact.model_source_url if artifact else '' }}" placeholder="https://sketchfab.com/3d-models/...">
+          </div>
+        </div>
+
+        <hr style="border: none; border-top: 1px solid var(--border-bronze); margin: 28px 0;">
+
+        <h2 style="font-size: 1.25rem; margin-bottom: 16px;">3. Descriptions &amp; Historical References</h2>
+        <div class="form-grid">
+          <div class="form-field full">
+            <label for="short_description">Short Exhibition Description (/models card) *</label>
+            <textarea id="short_description" name="short_description" required placeholder="Concise historical summary displayed beneath the 3D viewer on /models...">{{ artifact.short_description if artifact else '' }}</textarea>
+          </div>
+
+          <div class="form-field full">
+            <label for="historical_description">Detailed Historical Essay (Artifact Exhibition Page)</label>
+            <textarea id="historical_description" name="historical_description" style="min-height: 170px;" placeholder="Full scholarly commentary covering forging methods, battlefield tactics, and historical chronicles...">{{ artifact.historical_description if artifact else '' }}</textarea>
+          </div>
+
+          <div class="form-field full">
+            <label for="historical_references">Historical References (One per line: Title | Author / Institution | URL)</label>
+            <textarea id="historical_references" name="historical_references" placeholder="Hindu Arms and Ritual | Robert Elgood (2004), Eburon | https://...">{{ artifact.formatted_references_text() if artifact else '' }}</textarea>
+          </div>
+        </div>
+
+        <hr style="border: none; border-top: 1px solid var(--border-bronze); margin: 28px 0;">
+
+        <h2 style="font-size: 1.25rem; margin-bottom: 16px;">4. Original Museum Photographs &amp; Image Attribution</h2>
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="primary_photo_file">Upload Primary Archival Photograph</label>
+            <input id="primary_photo_file" name="primary_photo_file" type="file" accept=".jpg,.jpeg,.png,.webp">
+            {% if artifact and artifact.primary_photo_path %}
+              <span class="form-hint">Current photo: <code>{{ artifact.primary_photo_path }}</code></span>
+            {% endif %}
+          </div>
+
+          <div class="form-field">
+            <label for="primary_photo_attribution">Primary Image Attribution</label>
+            <input id="primary_photo_attribution" name="primary_photo_attribution" type="text" value="{{ artifact.primary_photo_attribution if artifact else '' }}" placeholder="e.g., Photograph: The Metropolitan Museum of Art · CC0">
+          </div>
+
+          <div class="form-field">
+            <label for="gallery_photo_file">Add Additional Gallery Photograph</label>
+            <input id="gallery_photo_file" name="gallery_photo_file" type="file" accept=".jpg,.jpeg,.png,.webp">
+          </div>
+
+          <div class="form-field">
+            <label for="gallery_photo_caption">Additional Photo Caption</label>
+            <input id="gallery_photo_caption" name="gallery_photo_caption" type="text" placeholder="e.g., Detail of gilded koftgari basket hilt">
+          </div>
+
+          <div class="form-field full">
+            <label for="gallery_photo_attribution">Additional Photo Attribution</label>
+            <input id="gallery_photo_attribution" name="gallery_photo_attribution" type="text" placeholder="Photographer / Museum archive &amp; license">
+          </div>
+        </div>
+
+        <hr style="border: none; border-top: 1px solid var(--border-bronze); margin: 28px 0;">
+
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="display_order">Display Order</label>
+            <input id="display_order" name="display_order" type="number" value="{{ artifact.display_order if artifact else 100 }}">
+          </div>
+
+          <div class="form-field" style="justify-content: center; gap: 12px; padding-top: 18px;">
+            <label style="display: flex; align-items: center; gap: 8px; text-transform: none; font-family: var(--font-ui); font-size: 0.92rem;">
+              <input type="checkbox" name="is_published" {% if not artifact or artifact.is_published %}checked{% endif %}>
+              Published on /models and public catalogue
+            </label>
+            <label style="display: flex; align-items: center; gap: 8px; text-transform: none; font-family: var(--font-ui); font-size: 0.92rem;">
+              <input type="checkbox" name="is_featured" {% if not artifact or artifact.is_featured %}checked{% endif %}>
+              Highlight on Museum Hall home page
+            </label>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn-primary">
+            {% if artifact %}Save Exhibit Changes{% else %}Create 3D Weapon Exhibit{% endif %}
+          </button>
+          <a href="{{ url_for('admin.dashboard') }}" class="btn-secondary">Cancel</a>
+        </div>
+      </form>
+
+      {% if artifact and artifact.photos %}
+        <hr style="border: none; border-top: 1px solid var(--border-bronze); margin: 32px 0;">
+        <h3 style="margin-bottom: 14px;">Attached Gallery Photographs ({{ artifact.photos|length }})</h3>
+        <div class="photo-gallery">
+          {% for photo in artifact.photos %}
+            <figure class="photo-figure">
+              <img src="{{ url_for('static', filename=photo.image_path) }}" alt="{{ photo.caption }}">
+              <figcaption>
+                <div><strong>{{ photo.caption }}</strong></div>
+                <div style="color: var(--stone-muted); margin: 4px 0 10px;">{{ photo.attribution }}</div>
+                <form method="post" action="{{ url_for('admin.delete_photo', photo_id=photo.id) }}" style="margin: 0;">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn-danger" style="padding: 5px 10px; font-size: 0.76rem;">Remove Photo</button>
+                </form>
+              </figcaption>
+            </figure>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}

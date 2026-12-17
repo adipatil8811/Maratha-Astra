@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% from "_filter_bar.html" import render_filter_system %}
+
+{% block title %}Great Maratha Warriors &amp; Historical Personalities | MARATHA ASTRA{% endblock %}
+
+{% block content %}
+  <header class="exhibition-header">
+    <div class="container">
+      <span class="eyebrow">Section B &middot; Biographical &amp; Martial Archive</span>
+      <h1>GREAT MARATHA WARRIORS</h1>
+      <p class="subtitle">
+        Founders, Chhatrapatis, field commanders, naval admirals, women sovereigns, and statesmen of Swarajya and the Maratha Confederacy.
+      </p>
+      <div class="gold-divider"></div>
+
+      <div class="provenance-note">
+        <strong style="color: var(--gold-bright);">Visual Provenance Standard:</strong>
+        Each profile distinguishes surviving contemporary 17th/18th-century portraits from later paintings, modern memorials, and unillustrated archival records. Unverified portraits are never fabricated.
+      </div>
+    </div>
+  </header>
+
+  <section class="container">
+    {% set role_pills = [
+      {'label': 'All Roles', 'href': url_for('public.warriors_index', period=selected_period or None, q=search_q or None), 'active': not selected_role}
+    ] %}
+    {% for role in role_choices %}
+      {% set _ = role_pills.append({
+        'label': role,
+        'href': url_for('public.warriors_index', role=None if selected_role == role else role, period=selected_period or None, q=search_q or None),
+        'active': selected_role == role
+      }) %}
+    {% endfor %}
+
+    {% set period_pills = [
+      {'label': 'All Historical Eras', 'href': url_for('public.warriors_index', role=selected_role or None, q=search_q or None), 'active': not selected_period}
+    ] %}
+    {% set selected_period_name = namespace(val='') %}
+    {% for p in periods %}
+      {% if selected_period == p.slug %}
+        {% set selected_period_name.val = p.name %}
+      {% endif %}
+      {% set _ = period_pills.append({
+        'label': p.name ~ ' (' ~ p.date_range ~ ')',
+        'href': url_for('public.warriors_index', period=None if selected_period == p.slug else p.slug, role=selected_role or None, q=search_q or None),
+        'active': selected_period == p.slug
+      }) %}
+    {% endfor %}
+
+    {% set active_filters = [] %}
+    {% if selected_role %}
+      {% set _ = active_filters.append({
+        'label': 'Role: ' ~ selected_role,
+        'clear_href': url_for('public.warriors_index', period=selected_period or None, q=search_q or None)
+      }) %}
+    {% endif %}
+    {% if selected_period %}
+      {% set _ = active_filters.append({
+        'label': 'Era: ' ~ (selected_period_name.val or selected_period),
+        'clear_href': url_for('public.warriors_index', role=selected_role or None, q=search_q or None)
+      }) %}
+    {% endif %}
+    {% if search_q %}
+      {% set _ = active_filters.append({
+        'label': 'Search: "' ~ search_q ~ '"',
+        'clear_href': url_for('public.warriors_index', role=selected_role or None, period=selected_period or None)
+      }) %}
+    {% endif %}
+
+    {{ render_filter_system(
+      panel_id='warriors-filter-panel',
+      page_key='warriors',
+      reset_url=url_for('public.warriors_index'),
+      search_action=url_for('public.warriors_index'),
+      search_q=search_q,
+      search_placeholder='Search personality...',
+      search_aria_label='Search Maratha warriors and historical personalities',
+      pill_groups=[
+        {'label': 'Roles & Contributions', 'aria_label': 'Filter personalities by role', 'pills': role_pills},
+        {'label': 'Historical Periods', 'aria_label': 'Filter personalities by historical period', 'pills': period_pills}
+      ],
+      hidden_params=[('role', selected_role), ('period', selected_period)],
+      active_filters=active_filters,
+      total_results=warriors|length,
+      item_label='personalities'
+    ) }}
+
+    {% if not warriors %}
+      <div class="exhibit-card" style="padding: 44px; text-align: center; margin: 28px 0 64px;">
+        <h2>No Matching Personalities Found</h2>
+        <p style="color: var(--ivory-soft);">Reset role or historical era filters to browse the full catalog.</p>
+        <a href="{{ url_for('public.warriors_index') }}" class="btn-secondary">Clear Filters</a>
+      </div>
+    {% else %}
+      <div class="artifact-grid" style="margin: 24px 0 70px;">
+        {% for w in warriors %}
+          <article class="artifact-tile">
+            <div class="artifact-tile-media media-portrait">
+              {% if w.portrait_path %}
+                <img src="{{ url_for('static', filename=w.portrait_path) }}" alt="{{ w.name }}" loading="lazy">
+              {% else %}
+                <div class="artifact-tile-placeholder" style="flex-direction: column; gap: 8px; padding: 20px; text-align: center;">
+                  <div class="portrait-placeholder-monogram" style="width: 62px; height: 62px; font-size: 1.3rem;">{{ w.name[0] }}</div>
+                  <span style="font-size: 0.72rem; color: var(--stone-muted);">{{ w.portrait_authenticity }}</span>
+                </div>
+              {% endif %}
+            </div>
+            <div class="artifact-tile-body">
+              <div class="exhibit-badges" style="margin-bottom: 6px;">
+                <span class="origin-badge is-maratha">{{ w.role_category }}</span>
+                <span class="category-badge">{{ w.era_label }}</span>
+              </div>
+              <h3 style="margin-top: 2px;">{{ w.name }}</h3>
+              {% if w.historical_title %}
+                <div style="font-family: var(--font-editorial); font-style: italic; color: var(--bronze-light); font-size: 0.96rem; margin-bottom: 8px;">
+                  {{ w.historical_title }}
+                </div>
+              {% endif %}
+              <p>{{ w.introduction }}</p>
+              <div class="card-actions">
+                <a href="{{ url_for('public.warrior_detail', slug=w.slug) }}" class="btn-primary" style="padding: 8px 13px; font-size: 0.77rem;">
+                  Open Historical Dossier&nbsp;&rarr;
+                </a>
+              </div>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </section>
+{% endblock %}

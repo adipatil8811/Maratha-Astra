@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% from "_filter_bar.html" import render_filter_system %}
+
+{% block title %}Forts of the Maratha Empire | MARATHA ASTRA{% endblock %}
+
+{% block content %}
+  <header class="exhibition-header">
+    <div class="container">
+      <span class="eyebrow">Section D &middot; Sahyadri &amp; Konkan Architectural Heritage</span>
+      <h1>FORTS OF THE MARATHA EMPIRE</h1>
+      <p class="subtitle">
+        Hill fortresses, island naval citadels, and southern bastions that formed the defensive spine of Swarajya.
+      </p>
+      <div class="gold-divider"></div>
+    </div>
+  </header>
+
+  <section class="container">
+    {% set type_pills = [
+      {'label': 'All Strongholds', 'href': url_for('public.forts_index', location=selected_location or None, q=search_q or None), 'active': not selected_type}
+    ] %}
+    {% for ft in fort_types %}
+      {% set _ = type_pills.append({
+        'label': ft,
+        'href': url_for('public.forts_index', type=None if selected_type == ft else ft, location=selected_location or None, q=search_q or None),
+        'active': selected_type == ft
+      }) %}
+    {% endfor %}
+
+    {% set loc_pills = [
+      {'label': 'All Locations', 'href': url_for('public.forts_index', type=selected_type or None, q=search_q or None), 'active': not selected_location}
+    ] %}
+    {% for loc in location_choices %}
+      {% set _ = loc_pills.append({
+        'label': loc,
+        'href': url_for('public.forts_index', location=None if selected_location == loc else loc, type=selected_type or None, q=search_q or None),
+        'active': selected_location == loc
+      }) %}
+    {% endfor %}
+
+    {% set active_filters = [] %}
+    {% if selected_type %}
+      {% set _ = active_filters.append({
+        'label': 'Fort Type: ' ~ selected_type,
+        'clear_href': url_for('public.forts_index', location=selected_location or None, q=search_q or None)
+      }) %}
+    {% endif %}
+    {% if selected_location %}
+      {% set _ = active_filters.append({
+        'label': 'Location: ' ~ selected_location,
+        'clear_href': url_for('public.forts_index', type=selected_type or None, q=search_q or None)
+      }) %}
+    {% endif %}
+    {% if search_q %}
+      {% set _ = active_filters.append({
+        'label': 'Search: "' ~ search_q ~ '"',
+        'clear_href': url_for('public.forts_index', type=selected_type or None, location=selected_location or None)
+      }) %}
+    {% endif %}
+
+    {% call render_filter_system(
+      panel_id='forts-filter-panel',
+      page_key='forts',
+      reset_url=url_for('public.forts_index'),
+      search_action=url_for('public.forts_index'),
+      search_q=search_q,
+      search_placeholder='Search fort or district...',
+      search_aria_label='Search Maratha forts and strongholds',
+      pill_groups=[
+        {'label': 'Fortification Typologies', 'aria_label': 'Filter forts by typology', 'pills': type_pills},
+        {'label': 'Districts & Regions', 'aria_label': 'Filter forts by geographic location', 'pills': loc_pills}
+      ],
+      hidden_params=[('type', selected_type), ('location', selected_location)],
+      active_filters=active_filters,
+      total_results=forts|length,
+      item_label='forts'
+    ) %}
+      <a href="{{ url_for('public.heritage_map') }}" class="btn-secondary" style="padding: 7px 12px; font-size: 0.78rem;">Open Heritage Map &rarr;</a>
+    {% endcall %}
+
+    {% if not forts %}
+      <div class="exhibit-card" style="padding: 44px; text-align: center; margin: 28px 0 64px;">
+        <h2>No Matching Strongholds Found</h2>
+        <p style="color: var(--ivory-soft);">Clear fort typology, location, or search filters to view the full fortification archive.</p>
+        <a href="{{ url_for('public.forts_index') }}" class="btn-secondary">Clear Filters</a>
+      </div>
+    {% else %}
+    <div class="artifact-grid" style="margin: 24px 0 70px;">
+      {% for fort in forts %}
+        <article class="artifact-tile">
+          <div class="artifact-tile-media media-fort">
+            {% if fort.primary_photo_path %}
+              <img src="{{ url_for('static', filename=fort.primary_photo_path) }}" alt="{{ fort.name }}" loading="lazy">
+            {% else %}
+              <div class="artifact-tile-placeholder">{{ fort.fort_type }}</div>
+            {% endif %}
+          </div>
+          <div class="artifact-tile-body">
+            <div class="exhibit-badges" style="margin-bottom: 6px;">
+              <span class="origin-badge is-maratha">{{ fort.fort_type }}</span>
+              <span class="category-badge">{{ fort.district_region }}</span>
+            </div>
+            <h3 style="margin-top: 2px;">{{ fort.name }}</h3>
+            {% if fort.marathi_name %}
+              <div style="font-size: 0.84rem; color: var(--bronze-light); margin-bottom: 8px;">{{ fort.marathi_name }}</div>
+            {% endif %}
+            <p>{{ fort.historical_background[:190] }}{% if fort.historical_background|length > 190 %}&hellip;{% endif %}</p>
+            <div class="card-actions">
+              <a href="{{ url_for('public.fort_detail', slug=fort.slug) }}" class="btn-primary" style="padding: 8px 13px; font-size: 0.77rem;">
+                Inspect Fort Exhibition&nbsp;&rarr;
+              </a>
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </section>
+{% endblock %}

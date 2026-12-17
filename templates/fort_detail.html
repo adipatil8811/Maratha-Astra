@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+
+{% block title %}{{ fort.name }} | Forts of the Maratha Empire | MARATHA ASTRA{% endblock %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">
+{% endblock %}
+
+{% block content %}
+  <section class="detail-hero">
+    <div class="container container-narrow">
+      <div class="breadcrumb">
+        <a href="{{ url_for('public.home') }}">Home</a> /
+        <a href="{{ url_for('public.forts_index') }}">Forts Exhibition</a> /
+        <span>{{ fort.name }}</span>
+      </div>
+
+      <div class="exhibit-badges">
+        <span class="origin-badge is-maratha">{{ fort.fort_type }}</span>
+        <span class="category-badge">{{ fort.district_region }}</span>
+        {% if fort.elevation %}<span class="category-badge">{{ fort.elevation }}</span>{% endif %}
+      </div>
+
+      <h1 style="font-size: clamp(1.9rem, 3.6vw, 2.85rem); margin: 8px 0 4px; color: var(--gold-bright);">
+        {{ fort.name }}
+      </h1>
+      {% if fort.marathi_name %}
+        <p class="exhibit-subtitle" style="font-size: 1.2rem;">{{ fort.marathi_name }}</p>
+      {% endif %}
+
+      {% if fort.primary_photo_path %}
+        <div class="detail-viewer-box" style="margin-top: 22px;">
+          <div class="media-fort-hero">
+            <img src="{{ url_for('static', filename=fort.primary_photo_path) }}" alt="{{ fort.name }}">
+          </div>
+          <div class="viewer-toolbar">
+            <span class="engine-tag">Archival Location Photograph</span>
+            <span class="attribution-line">
+              {{ fort.primary_photo_attribution }}
+              {% if fort.primary_photo_source_url %}
+                &middot; <a href="{{ fort.primary_photo_source_url }}" target="_blank" rel="noopener noreferrer">Wikimedia Record &nearr;</a>
+              {% endif %}
+            </span>
+          </div>
+        </div>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="container container-narrow">
+    <div class="detail-grid">
+      <div style="display: flex; flex-direction: column; gap: 24px;">
+        <div class="essay-panel">
+          <h2>Historical Background</h2>
+          <div class="essay-text">{{ fort.historical_background }}</div>
+        </div>
+
+        {% if fort.architectural_details or fort.strategic_importance %}
+          <div class="essay-panel">
+            <h2>Fortification Architecture &amp; Strategic Value</h2>
+            {% if fort.architectural_details %}
+              <p class="essay-text" style="margin-top: 0;">{{ fort.architectural_details }}</p>
+            {% endif %}
+            {% if fort.strategic_importance %}
+              <p class="essay-text" style="margin-bottom: 0;">{{ fort.strategic_importance }}</p>
+            {% endif %}
+          </div>
+        {% endif %}
+
+        {% if fort.timeline_list %}
+          <div class="essay-panel">
+            <h2>Fort Chronology</h2>
+            <div class="timeline-spine" style="margin: 16px 0 0;">
+              {% for t in fort.timeline_list %}
+                <div class="timeline-node" style="padding: 14px 18px;">
+                  <span class="timeline-year-badge">{{ t.date }}</span>
+                  <h4 style="margin: 8px 0 4px;">{{ t.event }}</h4>
+                  {% if t.note %}<p style="margin: 0; font-size: 0.85rem; color: var(--stone-muted);">{{ t.note }}</p>{% endif %}
+                </div>
+              {% endfor %}
+            </div>
+          </div>
+        {% endif %}
+
+        {% if media_gallery %}
+          <div class="essay-panel">
+            <h2>Photographic Gallery</h2>
+            <div class="photo-gallery photo-gallery--fort">
+              {% for m in media_gallery %}
+                <figure class="photo-figure">
+                  <img src="{{ url_for('static', filename=m.file_path) }}" alt="{{ m.title }}" loading="lazy">
+                  <figcaption>
+                    <strong>{{ m.title }}</strong><br>
+                    <span style="color: var(--stone-muted);">{{ m.authenticity_type }} &middot; {{ m.attribution }}</span>
+                  </figcaption>
+                </figure>
+              {% endfor %}
+            </div>
+          </div>
+        {% endif %}
+
+        {% if fort.warriors or fort.battles %}
+          <div class="essay-panel">
+            <h2>Associated Personalities &amp; Campaigns</h2>
+            {% if fort.warriors %}
+              <div class="related-chips" style="margin-bottom: 14px;">
+                {% for w in fort.warriors %}
+                  <a href="{{ url_for('public.warrior_detail', slug=w.slug) }}" class="related-chip">
+                    <strong>{{ w.name }}</strong>
+                  </a>
+                {% endfor %}
+              </div>
+            {% endif %}
+            {% if fort.battles %}
+              <div class="related-chips">
+                {% for b in fort.battles %}
+                  <a href="{{ url_for('public.battle_detail', slug=b.slug) }}" class="related-chip">
+                    Campaign: <strong>{{ b.name }}</strong> ({{ b.date_display }})
+                  </a>
+                {% endfor %}
+              </div>
+            {% endif %}
+          </div>
+        {% endif %}
+
+        {% if fort.historiography_notes %}
+          <div class="historiography-box">
+            <h3 style="font-size: 1rem; margin-bottom: 6px;">Architectural &amp; Archival Note</h3>
+            <p style="margin: 0; font-size: 0.92rem; color: var(--ivory-soft);">{{ fort.historiography_notes }}</p>
+          </div>
+        {% endif %}
+
+        {% if fort.references_list %}
+          <div class="essay-panel">
+            <h2>Verified References</h2>
+            <ol class="ref-list">
+              {% for ref in fort.references_list %}
+                <li>
+                  <strong style="color: var(--ivory-text);">{{ ref.title }}</strong>
+                  {% if ref.citation %} &mdash; {{ ref.citation }}{% endif %}
+                </li>
+              {% endfor %}
+            </ol>
+          </div>
+        {% endif %}
+      </div>
+
+      <aside style="display: flex; flex-direction: column; gap: 22px;">
+        <div class="spec-panel">
+          <h3>Geographic Specifications</h3>
+          <dl class="spec-list">
+            <div class="spec-row">
+              <dt>Fort Typology</dt>
+              <dd>{{ fort.fort_type }}</dd>
+            </div>
+            <div class="spec-row">
+              <dt>District / Region</dt>
+              <dd>{{ fort.district_region }}</dd>
+            </div>
+            {% if fort.elevation %}
+              <div class="spec-row">
+                <dt>Elevation / Footprint</dt>
+                <dd>{{ fort.elevation }}</dd>
+              </div>
+            {% endif %}
+            {% if fort.coordinates_lat and fort.coordinates_lng %}
+              <div class="spec-row" style="border-bottom: none; padding-bottom: 0;">
+                <dt>Verified Coordinates</dt>
+                <dd>{{ "%.4f"|format(fort.coordinates_lat) }}&deg; N, {{ "%.4f"|format(fort.coordinates_lng) }}&deg; E</dd>
+              </div>
+            {% endif %}
+          </dl>
+
+          {% if fort.coordinates_lat and fort.coordinates_lng %}
+            <div id="fort-mini-map" style="height: 230px; border-radius: var(--radius-sm); border: 1px solid var(--border-bronze); margin-top: 16px; background: #0c0b09;"></div>
+          {% endif %}
+
+          <div style="margin-top: 16px; display: flex; flex-direction: column; gap: 10px;">
+            <a href="{{ url_for('public.heritage_map') }}" class="btn-secondary" style="width: 100%;">Open Full Heritage Map</a>
+            <a href="{{ url_for('public.forts_index') }}" class="btn-tool" style="width: 100%; justify-content: center;">&larr; All Forts</a>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+{% endblock %}
+
+{% block extra_scripts %}
+  {% if fort.coordinates_lat and fort.coordinates_lng %}
+    <script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}"></script>
+    <script>
+      document.addEventListener('DOMContentLoaded', () => {
+        if (typeof L === 'undefined') return;
+        const map = L.map('fort-mini-map', { zoomControl: true }).setView([{{ fort.coordinates_lat }}, {{ fort.coordinates_lng }}], 10);
+        L.tileLayer('/tiles/voyager/{z}/{x}/{y}.png', {
+          attribution: '&copy; OpenStreetMap &copy; CARTO',
+          maxZoom: 18
+        }).addTo(map);
+        L.circleMarker([{{ fort.coordinates_lat }}, {{ fort.coordinates_lng }}], {
+          radius: 8, color: '#1b1610', fillColor: '#c59220', fillOpacity: 0.94, weight: 2
+        }).addTo(map).bindPopup("<strong>{{ fort.name }}</strong>").openPopup();
+      });
+    </script>
+  {% endif %}
+{% endblock %}

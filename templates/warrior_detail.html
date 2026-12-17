@@ -1,0 +1,254 @@
+{% extends "base.html" %}
+
+{% block title %}{{ warrior.name }} | Great Maratha Warriors | MARATHA ASTRA{% endblock %}
+{% block meta_description %}{{ warrior.introduction }}{% endblock %}
+
+{% block content %}
+  <section class="detail-hero">
+    <div class="container">
+      <div class="breadcrumb">
+        <a href="{{ url_for('public.home') }}">Home</a> /
+        <a href="{{ url_for('public.warriors_index') }}">Great Maratha Warriors</a> /
+        <span>{{ warrior.name }}</span>
+      </div>
+
+      <div class="exhibit-badges">
+        {% for tag in warrior.tags_list %}
+          <span class="origin-badge is-maratha">{{ tag }}</span>
+        {% endfor %}
+        {% if warrior.period %}
+          <span class="category-badge">{{ warrior.period.name }}</span>
+        {% endif %}
+      </div>
+
+      <h1 style="font-size: clamp(1.9rem, 3.6vw, 2.85rem); margin: 8px 0 4px; color: var(--gold-bright);">
+        {{ warrior.name }}
+      </h1>
+      {% if warrior.historical_title %}
+        <p class="exhibit-subtitle" style="font-size: 1.25rem; margin: 0;">{{ warrior.historical_title }}</p>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="container">
+    <div class="warrior-profile-layout">
+      <!-- LEFT: Portrait & Identity Pedestal -->
+      <aside class="warrior-portrait-panel">
+        <div class="warrior-portrait-frame">
+          {% if warrior.portrait_path %}
+            <img src="{{ url_for('static', filename=warrior.portrait_path) }}" alt="{{ warrior.name }}">
+          {% else %}
+            <div class="portrait-placeholder-box">
+              <div class="portrait-placeholder-monogram">{{ warrior.name[0] }}</div>
+              <div style="font-family: var(--font-display); font-size: 0.86rem; color: var(--gold-primary);">Archival Record</div>
+              <p style="font-size: 0.8rem; color: var(--stone-muted); margin: 8px 0 0;">
+                {{ warrior.portrait_authenticity }}
+              </p>
+            </div>
+          {% endif %}
+        </div>
+
+        <div class="warrior-identity-meta">
+          <span class="authenticity-pill">{{ warrior.portrait_authenticity }}</span>
+          {% if warrior.portrait_attribution %}
+            <p style="font-size: 0.78rem; color: var(--stone-muted); margin: 0 0 16px;">
+              {{ warrior.portrait_attribution }}
+              {% if warrior.portrait_source_url %}
+                &middot; <a href="{{ warrior.portrait_source_url }}" target="_blank" rel="noopener noreferrer">Source &nearr;</a>
+              {% endif %}
+            </p>
+          {% endif %}
+
+          <dl class="spec-list">
+            <div class="spec-row">
+              <dt>Historical Period</dt>
+              <dd>{{ warrior.era_label }}</dd>
+            </div>
+            {% if warrior.birth_date %}
+              <div class="spec-row">
+                <dt>Birth</dt>
+                <dd>{{ warrior.birth_date }}</dd>
+              </div>
+            {% endif %}
+            {% if warrior.death_date %}
+              <div class="spec-row">
+                <dt>Death</dt>
+                <dd>{{ warrior.death_date }}</dd>
+              </div>
+            {% endif %}
+            {% if warrior.birth_place %}
+              <div class="spec-row">
+                <dt>Birthplace / Seat</dt>
+                <dd>{{ warrior.birth_place }}</dd>
+              </div>
+            {% endif %}
+            {% if warrior.lineage_family %}
+              <div class="spec-row" style="border-bottom: none; padding-bottom: 0;">
+                <dt>Family &amp; Lineage</dt>
+                <dd>{{ warrior.lineage_family }}</dd>
+              </div>
+            {% endif %}
+          </dl>
+
+          {% if current_user.is_authenticated %}
+            <div style="margin-top: 18px;">
+              <a href="{{ url_for('admin.edit_warrior', item_id=warrior.id) }}" class="btn-secondary" style="width: 100%; padding: 8px 12px; font-size: 0.8rem;">
+                Edit Dossier in Admin Studio
+              </a>
+            </div>
+          {% endif %}
+        </div>
+      </aside>
+
+      <!-- RIGHT: Scholarly Dossier -->
+      <div class="warrior-dossier-stack">
+        <div class="dossier-card">
+          <h2>Introduction</h2>
+          <p class="essay-text" style="margin: 0;">{{ warrior.introduction }}</p>
+        </div>
+
+        {% if warrior.biography %}
+          <div class="dossier-card">
+            <h2>Historical Biography</h2>
+            <div class="essay-text">{{ warrior.biography }}</div>
+          </div>
+        {% endif %}
+
+        {% if warrior.military_contributions %}
+          <div class="dossier-card">
+            <h2>Military &amp; Strategic Contributions</h2>
+            <div class="essay-text">{{ warrior.military_contributions }}</div>
+          </div>
+        {% endif %}
+
+        {% if warrior.historical_achievements or warrior.historical_significance or warrior.legacy %}
+          <div class="dossier-card">
+            <h2>Achievements, Significance &amp; Legacy</h2>
+            {% if warrior.historical_achievements %}
+              <h4 style="font-size: 0.88rem; color: var(--bronze-light); margin-bottom: 6px;">Historical Achievements</h4>
+              <p style="color: var(--ivory-text); margin-top: 0;">{{ warrior.historical_achievements }}</p>
+            {% endif %}
+            {% if warrior.historical_significance %}
+              <h4 style="font-size: 0.88rem; color: var(--bronze-light); margin-bottom: 6px;">Historical Significance</h4>
+              <p style="color: var(--ivory-text); margin-top: 0;">{{ warrior.historical_significance }}</p>
+            {% endif %}
+            {% if warrior.legacy %}
+              <h4 style="font-size: 0.88rem; color: var(--bronze-light); margin-bottom: 6px;">Enduring Legacy</h4>
+              <p style="color: var(--ivory-soft); margin: 0;">{{ warrior.legacy }}</p>
+            {% endif %}
+          </div>
+        {% endif %}
+
+        {% if warrior.historiography_notes %}
+          <div class="historiography-box">
+            <h3 style="font-size: 1rem; margin-bottom: 6px;">Documented History vs. Traditional Accounts</h3>
+            <p style="margin: 0; font-size: 0.94rem; color: var(--ivory-soft);">{{ warrior.historiography_notes }}</p>
+          </div>
+        {% endif %}
+
+        {% if warrior.life_timeline %}
+          <div class="dossier-card">
+            <h2>Chronological Life Milestones</h2>
+            <div class="timeline-spine" style="margin: 18px 0 0;">
+              {% for item in warrior.life_timeline %}
+                <div class="timeline-node" style="padding: 14px 18px;">
+                  <span class="timeline-year-badge">{{ item.date }}</span>
+                  <h4 style="margin: 8px 0 4px; font-size: 1rem;">{{ item.event }}</h4>
+                  {% if item.note %}
+                    <p style="margin: 0; font-size: 0.84rem; color: var(--stone-muted);">{{ item.note }}</p>
+                  {% endif %}
+                </div>
+              {% endfor %}
+            </div>
+          </div>
+        {% endif %}
+
+        {% if warrior.battles or warrior.forts or warrior.weapons %}
+          <div class="dossier-card">
+            <h2>Connected Campaigns, Strongholds &amp; Arms</h2>
+
+            {% if warrior.battles %}
+              <h4 style="font-size: 0.84rem; color: var(--bronze-light); margin-bottom: 6px;">Associated Battles &amp; Campaigns</h4>
+              <div class="related-chips" style="margin-bottom: 18px;">
+                {% for b in warrior.battles %}
+                  <a href="{{ url_for('public.battle_detail', slug=b.slug) }}" class="related-chip">
+                    <strong>{{ b.name }}</strong> <span style="color: var(--stone-muted);">({{ b.date_display }})</span>
+                  </a>
+                {% endfor %}
+              </div>
+            {% endif %}
+
+            {% if warrior.forts %}
+              <h4 style="font-size: 0.84rem; color: var(--bronze-light); margin-bottom: 6px;">Associated Forts &amp; Strongholds</h4>
+              <div class="related-chips" style="margin-bottom: 18px;">
+                {% for f in warrior.forts %}
+                  <a href="{{ url_for('public.fort_detail', slug=f.slug) }}" class="related-chip">
+                    <strong>{{ f.name }}</strong> <span style="color: var(--stone-muted);">({{ f.fort_type }})</span>
+                  </a>
+                {% endfor %}
+              </div>
+            {% endif %}
+
+            {% if warrior.weapons %}
+              <h4 style="font-size: 0.84rem; color: var(--bronze-light); margin-bottom: 6px;">3D Weapon Specimens in Collection</h4>
+              <div class="related-chips">
+                {% for wp in warrior.weapons %}
+                  <a href="{{ url_for('public.artifact_detail', slug=wp.slug) }}" class="related-chip">
+                    <span>&#9876;</span> <strong>{{ wp.name }}</strong>
+                  </a>
+                {% endfor %}
+              </div>
+            {% endif %}
+          </div>
+        {% endif %}
+
+        {% if warrior.related_warriors %}
+          <div class="dossier-card">
+            <h2>Related Historical Personalities</h2>
+            <div class="related-chips">
+              {% for rw in warrior.related_warriors %}
+                <a href="{{ url_for('public.warrior_detail', slug=rw.slug) }}" class="related-chip">
+                  <strong>{{ rw.name }}</strong> <span style="color: var(--stone-muted);">&middot; {{ rw.role_category }}</span>
+                </a>
+              {% endfor %}
+            </div>
+          </div>
+        {% endif %}
+
+        {% if media_gallery|length > 1 %}
+          <div class="dossier-card">
+            <h2>Additional Archival Visuals &amp; Monuments</h2>
+            <div class="photo-gallery">
+              {% for m in media_gallery %}
+                {% if m.file_path != warrior.portrait_path %}
+                  <figure class="photo-figure">
+                    <img src="{{ url_for('static', filename=m.file_path) }}" alt="{{ m.title }}" loading="lazy">
+                    <figcaption>
+                      <strong>{{ m.title }}</strong><br>
+                      <span style="color: var(--stone-muted);">{{ m.authenticity_type }} &middot; {{ m.attribution }}</span>
+                    </figcaption>
+                  </figure>
+                {% endif %}
+              {% endfor %}
+            </div>
+          </div>
+        {% endif %}
+
+        {% if warrior.references_list %}
+          <div class="dossier-card">
+            <h2>Verified Historical References</h2>
+            <ol class="ref-list">
+              {% for ref in warrior.references_list %}
+                <li>
+                  <strong style="color: var(--ivory-text);">{{ ref.title }}</strong>
+                  {% if ref.citation %} &mdash; {{ ref.citation }}{% endif %}
+                  {% if ref.url %} &middot; <a href="{{ ref.url }}" target="_blank" rel="noopener noreferrer">Source &nearr;</a>{% endif %}
+                </li>
+              {% endfor %}
+            </ol>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+{% endblock %}

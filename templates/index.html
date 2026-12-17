@@ -1,0 +1,307 @@
+{% extends "base.html" %}
+
+{% block title %}MARATHA ASTRA | Digital Museum of Maratha History, Warriors, Forts &amp; 3D Arms{% endblock %}
+
+{% block content %}
+<section class="hero-section">
+  <div class="container">
+    <span class="eyebrow">A Digital Preservation of Maratha History, Heroism &amp; Heritage</span>
+    <h1>MARATHA ASTRA</h1>
+    <p class="hero-lead">
+      Explore an authoritative interactive digital museum uniting three-dimensional historic weaponry,
+      documented warrior biographies, hill and coastal forts, naval expeditions, and verified archival sources.
+    </p>
+    <div class="hero-actions">
+      <a href="{{ url_for('public.models_exhibition') }}" class="btn-primary">Explore Weapons in 3D &rarr;</a>
+      <a href="{{ url_for('public.warriors_index') }}" class="btn-secondary">Great Maratha Warriors</a>
+      <a href="{{ url_for('public.heritage_map') }}" class="btn-secondary">Interactive Heritage Map</a>
+    </div>
+
+    <div class="stats-strip stats-strip-4">
+      <div class="stat-box">
+        <strong>{{ counts.weapons }}</strong>
+        <span>Interactive 3D Weapons</span>
+      </div>
+      <div class="stat-box">
+        <strong>{{ counts.warriors }}</strong>
+        <span>Historical Personalities</span>
+      </div>
+      <div class="stat-box">
+        <strong>{{ counts.forts }}</strong>
+        <span>Fortified Strongholds</span>
+      </div>
+      <div class="stat-box">
+        <strong>{{ counts.battles }}</strong>
+        <span>Documented Campaigns</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Museum Galleries Overview -->
+<section class="home-section" style="border-bottom: 1px solid var(--border-bronze);">
+  <div class="container">
+    <div class="section-heading">
+      <div>
+        <span class="eyebrow">Curatorial Wings</span>
+        <h2 style="margin-bottom: 4px;">Explore the Digital Heritage Institution</h2>
+        <p style="margin: 0; color: var(--ivory-soft);">
+          Six interconnected scholarly galleries bridging material culture, biography, terrain, and statecraft.
+        </p>
+      </div>
+    </div>
+
+    <div class="pillar-grid">
+      <div class="pillar-card">
+        <div>
+          <span class="eyebrow">Wing I</span>
+          <h3>3D Weapons Exhibition</h3>
+          <p>Rotate and inspect historic Maratha-associated and Indian arms in interactive Sketchfab and Three.js GLB
+            viewers.</p>
+        </div>
+        <a href="{{ url_for('public.models_exhibition') }}" class="btn-tool">Enter /models &rarr;</a>
+      </div>
+      <div class="pillar-card">
+        <div>
+          <span class="eyebrow">Wing II</span>
+          <h3>Great Maratha Warriors</h3>
+          <p>Scholarly dossiers on Chhatrapatis, Peshwas, generals, naval admirals, women sovereigns, and diplomats.</p>
+        </div>
+        <a href="{{ url_for('public.warriors_index') }}" class="btn-tool">Explore Warriors &rarr;</a>
+      </div>
+      <div class="pillar-card">
+        <div>
+          <span class="eyebrow">Wing III</span>
+          <h3>Forts &amp; Coastal Armada</h3>
+          <p>Sahyadri hill citadels, sea fortresses like Sindhudurg and Vijaydurg, and Kanhoji Angre's maritime command.
+          </p>
+        </div>
+        <a href="{{ url_for('public.forts_index') }}" class="btn-tool">Explore Forts &rarr;</a>
+      </div>
+      <div class="pillar-card">
+        <div>
+          <span class="eyebrow">Wing IV</span>
+          <h3>Empire, Battles &amp; Map</h3>
+          <p>Chronological timeline (1594–1818), campaign archives, Ashtapradhan governance, and interactive geography.
+          </p>
+        </div>
+        <a href="{{ url_for('public.timeline_page') }}" class="btn-tool">Open Timeline &rarr;</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% macro expand_controls(panel_id, total, limit=4, noun='exhibits') %}
+{% if total > limit %}
+{% set remaining = total - limit %}
+<div class="section-expand-bar">
+  <div class="section-expand-meta" data-expand-count>Showing {{ limit }} of {{ total }} {{ noun }}</div>
+  <button type="button" class="btn-show-more" data-expand-toggle aria-expanded="false" aria-controls="{{ panel_id }}">
+    Show More ({{ remaining }} More) &darr;
+  </button>
+</div>
+{% endif %}
+{% endmacro %}
+
+<!-- Featured 3D Weapons -->
+<section class="home-section" style="border-bottom: 1px solid var(--border-bronze);" data-expand-section
+  data-section-id="home-weapons" data-initial-limit="4" data-item-noun="weapons">
+  <div class="container">
+    <div class="section-heading">
+      <div>
+        <span class="eyebrow">Arms &amp; Armour Gallery</span>
+        <h2 style="margin-bottom: 4px;">Signature Arms of the Exhibition</h2>
+        <p style="margin: 0; color: var(--ivory-soft);">
+          Examine each specimen in full 3D or inspect archival museum photographs and verified provenance.
+        </p>
+      </div>
+      <a href="{{ url_for('public.models_exhibition') }}" class="btn-secondary">Enter 3D Gallery &rarr;</a>
+    </div>
+
+    <div id="home-weapons-grid" class="home-cards-grid">
+      {% for item in featured %}
+      {% set is_extra = loop.index0 >= 4 %}
+      <article class="artifact-tile {% if is_extra %}is-expand-hidden{% endif %}" data-expand-card {% if is_extra
+        %}aria-hidden="true" {% endif %}>
+        <div class="artifact-tile-media media-weapon">
+          {% if item.primary_photo_path %}
+          <img src="{{ url_for('static', filename=item.primary_photo_path) }}" alt="{{ item.name }}" loading="lazy">
+          {% else %}
+          <div class="artifact-tile-placeholder">3D SPECIMEN READY</div>
+          {% endif %}
+        </div>
+        <div class="artifact-tile-body">
+          <div class="exhibit-badges" style="margin-bottom: 4px;">
+            <span class="origin-badge {% if 'Maratha' in item.origin_classification %}is-maratha{% endif %}">
+              {{ item.origin_classification }}
+            </span>
+          </div>
+          <h3>{{ item.name }}</h3>
+          <p>{{ item.short_description }}</p>
+          <div class="card-actions">
+            <a href="{{ url_for('public.models_exhibition') }}#exhibit-{{ item.slug }}" class="btn-primary"
+              style="padding: 8px 13px; font-size: 0.78rem;">Inspect in 3D</a>
+            <a href="{{ url_for('public.artifact_detail', slug=item.slug) }}" class="btn-secondary"
+              style="padding: 8px 13px; font-size: 0.78rem;">Essay</a>
+          </div>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+
+    {{ expand_controls('home-weapons-grid', featured|length, 4, 'weapons') }}
+  </div>
+</section>
+
+<!-- Architects & Strongholds of Swarajya (Forts) -->
+<section class="home-section" style="border-bottom: 1px solid var(--border-bronze);" data-expand-section
+  data-section-id="home-forts" data-initial-limit="4" data-item-noun="strongholds">
+  <div class="container">
+    <div class="section-heading">
+      <div>
+        <span class="eyebrow">Sahyadri &amp; Konkan Architectural Heritage</span>
+        <h2 style="margin-bottom: 4px;">Architects &amp; Strongholds of Swarajya</h2>
+        <p style="margin: 0; color: var(--ivory-soft);">
+          Hill citadels, island naval bastions, and mountain passes forming the strategic backbone of Maratha defense.
+        </p>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+        <a href="{{ url_for('public.forts_index') }}" class="btn-secondary">All {{ counts.forts }} Forts</a>
+        <a href="{{ url_for('public.heritage_map') }}" class="btn-tool">Open Heritage Map &rarr;</a>
+      </div>
+    </div>
+
+    <div id="home-forts-grid" class="home-cards-grid">
+      {% for fort in featured_forts %}
+      {% set is_extra = loop.index0 >= 4 %}
+      <article class="artifact-tile {% if is_extra %}is-expand-hidden{% endif %}" data-expand-card {% if is_extra
+        %}aria-hidden="true" {% endif %}>
+        <div class="artifact-tile-media media-fort">
+          {% if fort.primary_photo_path %}
+          <img src="{{ url_for('static', filename=fort.primary_photo_path) }}" alt="{{ fort.name }}" loading="lazy">
+          {% else %}
+          <div class="artifact-tile-placeholder">{{ fort.fort_type }}</div>
+          {% endif %}
+        </div>
+        <div class="artifact-tile-body">
+          <div class="exhibit-badges" style="margin-bottom: 6px;">
+            <span class="origin-badge is-maratha">{{ fort.fort_type }}</span>
+            <span class="category-badge">{{ fort.district_region }}</span>
+          </div>
+          <h3>{{ fort.name }}</h3>
+          <p>{{ fort.historical_background[:155] }}{% if fort.historical_background|length > 155 %}&hellip;{% endif %}
+          </p>
+          <div class="card-actions">
+            <a href="{{ url_for('public.fort_detail', slug=fort.slug) }}" class="btn-secondary"
+              style="padding: 8px 13px; font-size: 0.78rem;">Inspect Fort&nbsp;&rarr;</a>
+          </div>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+
+    {{ expand_controls('home-forts-grid', featured_forts|length, 4, 'strongholds') }}
+  </div>
+</section>
+
+<!-- Legendary Warriors of Swarajya -->
+<section class="home-section" style="border-bottom: 1px solid var(--border-bronze);" data-expand-section
+  data-section-id="home-warriors" data-initial-limit="4" data-item-noun="personalities">
+  <div class="container">
+    <div class="section-heading">
+      <div>
+        <span class="eyebrow">Biographical &amp; Martial Archive</span>
+        <h2 style="margin-bottom: 4px;">Legendary Warriors of Swarajya</h2>
+        <p style="margin: 0; color: var(--ivory-soft);">
+          Distinguishing verified archival history from later chronicles and traditional narratives.
+        </p>
+      </div>
+      <a href="{{ url_for('public.warriors_index') }}" class="btn-secondary">All {{ counts.warriors }} Warriors
+        &rarr;</a>
+    </div>
+
+    <div id="home-warriors-grid" class="home-cards-grid">
+      {% for w in featured_warriors %}
+      {% set is_extra = loop.index0 >= 4 %}
+      <article class="artifact-tile {% if is_extra %}is-expand-hidden{% endif %}" data-expand-card {% if is_extra
+        %}aria-hidden="true" {% endif %}>
+        <div class="artifact-tile-media media-portrait media-portrait--compact">
+          {% if w.portrait_path %}
+          <img src="{{ url_for('static', filename=w.portrait_path) }}" alt="{{ w.name }}" loading="lazy">
+          {% else %}
+          <div class="artifact-tile-placeholder"
+            style="flex-direction: column; gap: 8px; padding: 18px; text-align: center;">
+            <div class="portrait-placeholder-monogram" style="width: 56px; height: 56px; font-size: 1.2rem;">{{
+              w.name[0] }}</div>
+            <span style="font-size: 0.72rem; color: var(--stone-muted);">{{ w.era_label }}</span>
+          </div>
+          {% endif %}
+        </div>
+        <div class="artifact-tile-body">
+          <div class="exhibit-badges" style="margin-bottom: 6px;">
+            <span class="origin-badge is-maratha">{{ w.role_category }}</span>
+            <span class="category-badge">{{ w.era_label }}</span>
+          </div>
+          <h3>{{ w.name }}</h3>
+          <p>{{ w.introduction[:155] }}{% if w.introduction|length > 155 %}&hellip;{% endif %}</p>
+          <div class="card-actions">
+            <a href="{{ url_for('public.warrior_detail', slug=w.slug) }}" class="btn-secondary"
+              style="padding: 8px 13px; font-size: 0.78rem;">Read Dossier&nbsp;&rarr;</a>
+          </div>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+
+    {{ expand_controls('home-warriors-grid', featured_warriors|length, 4, 'personalities') }}
+  </div>
+</section>
+
+<!-- Historic Battles & Campaigns -->
+<section class="home-section" data-expand-section data-section-id="home-battles" data-initial-limit="4"
+  data-item-noun="campaigns">
+  <div class="container">
+    <div class="section-heading">
+      <div>
+        <span class="eyebrow">Military Chronicles &amp; Strategy</span>
+        <h2 style="margin-bottom: 4px;">Historic Battles &amp; Campaigns</h2>
+        <p style="margin: 0; color: var(--ivory-soft);">
+          Major land battles, mountain passes, sieges, and naval actions grounded in documentary records.
+        </p>
+      </div>
+      <a href="{{ url_for('public.battles_index') }}" class="btn-secondary">All {{ counts.battles }} Campaigns
+        &rarr;</a>
+    </div>
+
+    <div id="home-battles-grid" class="home-cards-grid">
+      {% for b in featured_battles %}
+      {% set is_extra = loop.index0 >= 4 %}
+      <article class="artifact-tile {% if is_extra %}is-expand-hidden{% endif %}" data-expand-card {% if is_extra
+        %}aria-hidden="true" {% endif %}>
+        <div class="artifact-tile-media media-historical-art">
+          {% if b.image_path %}
+          <img src="{{ url_for('static', filename=b.image_path) }}" alt="{{ b.name }}" loading="lazy">
+          {% else %}
+          <div class="artifact-tile-placeholder">{{ b.date_display }} &middot; {{ b.campaign_type }}</div>
+          {% endif %}
+        </div>
+        <div class="artifact-tile-body">
+          <div class="exhibit-badges" style="margin-bottom: 6px;">
+            <span class="origin-badge is-maratha">{{ b.campaign_type }}</span>
+            <span class="category-badge">{{ b.date_display }}</span>
+          </div>
+          <h3>{{ b.name }}</h3>
+          <p>{{ b.historical_background[:155] }}{% if b.historical_background|length > 155 %}&hellip;{% endif %}</p>
+          <div class="card-actions">
+            <a href="{{ url_for('public.battle_detail', slug=b.slug) }}" class="btn-secondary"
+              style="padding: 8px 13px; font-size: 0.78rem;">Campaign Dossier&nbsp;&rarr;</a>
+          </div>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+
+    {{ expand_controls('home-battles-grid', featured_battles|length, 4, 'campaigns') }}
+  </div>
+</section>
+{% endblock %}

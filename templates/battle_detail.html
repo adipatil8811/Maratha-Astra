@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block title %}{{ battle.name }} | Historical Battles | MARATHA ASTRA{% endblock %}
+
+{% block content %}
+  <section class="detail-hero">
+    <div class="container container-narrow">
+      <div class="breadcrumb">
+        <a href="{{ url_for('public.home') }}">Home</a> /
+        <a href="{{ url_for('public.battles_index') }}">Battles &amp; Campaigns</a> /
+        <span>{{ battle.name }}</span>
+      </div>
+
+      <div class="exhibit-badges">
+        <span class="origin-badge is-maratha">{{ battle.campaign_type }}</span>
+        <span class="category-badge">{{ battle.date_display }}</span>
+        {% if battle.period %}
+          <span class="category-badge">{{ battle.period.name }}</span>
+        {% endif %}
+      </div>
+
+      <h1 style="font-size: clamp(1.9rem, 3.6vw, 2.85rem); margin: 8px 0 6px; color: var(--gold-bright);">
+        {{ battle.name }}
+      </h1>
+      <p class="exhibit-subtitle" style="font-size: 1.16rem;">{{ battle.location_name }}</p>
+
+      {% if battle.image_path %}
+        <div class="detail-viewer-box" style="margin-top: 22px;">
+          <div class="media-historical-hero">
+            <img src="{{ url_for('static', filename=battle.image_path) }}" alt="{{ battle.name }}">
+          </div>
+          <div class="viewer-toolbar">
+            <span class="engine-tag">{{ battle.image_authenticity }}</span>
+            <span class="attribution-line">
+              {{ battle.image_attribution }}
+              {% if battle.image_source_url %} &middot; <a href="{{ battle.image_source_url }}" target="_blank" rel="noopener noreferrer">Source &nearr;</a>{% endif %}
+            </span>
+          </div>
+        </div>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="container container-narrow">
+    <div class="detail-grid">
+      <div style="display: flex; flex-direction: column; gap: 24px;">
+        <div class="essay-panel">
+          <h2>Historical Background</h2>
+          <div class="essay-text">{{ battle.historical_background }}</div>
+        </div>
+
+        <div class="essay-panel">
+          <h2>Outcome &amp; Strategic Significance</h2>
+          <p class="essay-text" style="margin-top: 0;">{{ battle.outcome }}</p>
+          {% if battle.strategic_significance %}
+            <p class="essay-text" style="margin-bottom: 0;">{{ battle.strategic_significance }}</p>
+          {% endif %}
+        </div>
+
+        {% if battle.historiography_notes %}
+          <div class="historiography-box">
+            <h3 style="font-size: 1rem; margin-bottom: 6px;">Sources, Historiography &amp; Numerical Caution</h3>
+            <p style="margin: 0; font-size: 0.94rem; color: var(--ivory-soft);">{{ battle.historiography_notes }}</p>
+          </div>
+        {% endif %}
+
+        {% if battle.warriors %}
+          <div class="essay-panel">
+            <h3>Key Historical Personalities Involved</h3>
+            <div class="related-chips">
+              {% for w in battle.warriors %}
+                <a href="{{ url_for('public.warrior_detail', slug=w.slug) }}" class="related-chip">
+                  <strong>{{ w.name }}</strong> <span style="color: var(--stone-muted);">&middot; {{ w.role_category }}</span>
+                </a>
+              {% endfor %}
+            </div>
+          </div>
+        {% endif %}
+
+        {% if battle.references_list %}
+          <div class="essay-panel">
+            <h2>Verified Historical References</h2>
+            <ol class="ref-list">
+              {% for ref in battle.references_list %}
+                <li>
+                  <strong style="color: var(--ivory-text);">{{ ref.title }}</strong>
+                  {% if ref.citation %} &mdash; {{ ref.citation }}{% endif %}
+                  {% if ref.url %} &middot; <a href="{{ ref.url }}" target="_blank" rel="noopener noreferrer">Source &nearr;</a>{% endif %}
+                </li>
+              {% endfor %}
+            </ol>
+          </div>
+        {% endif %}
+      </div>
+
+      <aside style="display: flex; flex-direction: column; gap: 22px;">
+        <div class="spec-panel">
+          <h3>Campaign Dossier</h3>
+          <dl class="spec-list">
+            <div class="spec-row">
+              <dt>Date / Period</dt>
+              <dd>{{ battle.date_display }}</dd>
+            </div>
+            <div class="spec-row">
+              <dt>Campaign Type</dt>
+              <dd>{{ battle.campaign_type }}</dd>
+            </div>
+            <div class="spec-row">
+              <dt>Location</dt>
+              <dd>{{ battle.location_name }}</dd>
+            </div>
+            <div class="spec-row">
+              <dt>Involved Powers</dt>
+              <dd>{{ battle.involved_powers }}</dd>
+            </div>
+            {% if battle.coordinates_lat and battle.coordinates_lng %}
+              <div class="spec-row">
+                <dt>Verified Coordinates</dt>
+                <dd>{{ "%.4f"|format(battle.coordinates_lat) }}&deg; N, {{ "%.4f"|format(battle.coordinates_lng) }}&deg; E</dd>
+              </div>
+            {% endif %}
+            {% if battle.primary_fort %}
+              <div class="spec-row" style="border-bottom: none; padding-bottom: 0;">
+                <dt>Associated Stronghold</dt>
+                <dd><a href="{{ url_for('public.fort_detail', slug=battle.primary_fort.slug) }}">{{ battle.primary_fort.name }} &rarr;</a></dd>
+              </div>
+            {% endif %}
+          </dl>
+
+          <div style="margin-top: 18px; display: flex; flex-direction: column; gap: 10px;">
+            <a href="{{ url_for('public.heritage_map') }}" class="btn-secondary" style="width: 100%;">Explore on Heritage Map</a>
+            <a href="{{ url_for('public.battles_index') }}" class="btn-tool" style="width: 100%; justify-content: center;">&larr; All Campaigns</a>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+{% endblock %}

@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block title %}Maratha Naval History | MARATHA ASTRA{% endblock %}
+
+{% block content %}
+  <header class="exhibition-header naval-hero-theme">
+    <div class="container">
+      <span class="eyebrow">Section E &middot; Konkan Armada &amp; Maritime Sovereignty</span>
+      <h1>MARATHA NAVAL HISTORY</h1>
+      <p class="subtitle">
+        Coastal fortresses, shallow-draft Gurab &amp; Galbat warships, the maritime dastak system, and Admiral Kanhoji Angre.
+      </p>
+      <div class="gold-divider"></div>
+    </div>
+  </header>
+
+  <section class="container container-narrow section-block">
+    {% if kanhoji %}
+      <div class="exhibit-card kanhoji-spotlight">
+        <div class="kanhoji-media">
+          {% if kanhoji.portrait_path %}
+            <img src="{{ url_for('static', filename=kanhoji.portrait_path) }}" alt="{{ kanhoji.name }}">
+          {% endif %}
+        </div>
+        <div class="exhibit-body">
+          <span class="origin-badge is-maratha" style="margin-bottom: 8px;">Grand Admiral of the Maratha Armada</span>
+          <h2 style="margin-bottom: 6px;">{{ kanhoji.name }} ({{ kanhoji.era_label }})</h2>
+          <p style="margin: 0 0 14px; color: var(--ivory-text); font-family: var(--font-editorial); font-size: 1.18rem;">
+            {{ kanhoji.introduction }}
+          </p>
+          <a href="{{ url_for('public.warrior_detail', slug=kanhoji.slug) }}" class="btn-primary" style="padding: 8px 15px; font-size: 0.8rem;">
+            Read Admiral Profile &rarr;
+          </a>
+        </div>
+      </div>
+    {% endif %}
+
+    <div class="topic-stack">
+      {% for topic in topics %}
+        <article class="exhibit-card">
+          {% if topic.image_path %}
+            <div class="topic-hero-media">
+              <img src="{{ url_for('static', filename=topic.image_path) }}" alt="{{ topic.title }}" loading="lazy">
+            </div>
+          {% endif %}
+          <div class="exhibit-body">
+            <span class="origin-badge is-maratha" style="margin-bottom: 8px;">{{ topic.image_authenticity }}</span>
+            <h2 class="exhibit-title">{{ topic.title }}</h2>
+            {% if topic.subtitle %}<p class="exhibit-subtitle" style="margin-bottom: 14px;">{{ topic.subtitle }}</p>{% endif %}
+            <div class="essay-text" style="margin-bottom: 16px;">{{ topic.content }}</div>
+            {% if topic.historiography_notes %}
+              <div class="historiography-box" style="margin-bottom: 14px;">
+                <strong style="color: var(--gold-bright);">Archival Perspective:</strong>
+                <span style="color: var(--ivory-soft); font-size: 0.9rem;">{{ topic.historiography_notes }}</span>
+              </div>
+            {% endif %}
+            <div class="exhibit-footer">
+              <div class="attribution-line">{{ topic.image_attribution }}</div>
+              <div class="attribution-line">Sources: {{ topic.references_list|map(attribute='title')|join('; ') }}</div>
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+
+    <div class="section-heading">
+      <div>
+        <span class="eyebrow">Littoral Anchors</span>
+        <h2>Sea &amp; Coastal Fortresses</h2>
+      </div>
+      <a href="{{ url_for('public.forts_index') }}" class="btn-secondary">View All Forts &rarr;</a>
+    </div>
+
+    <div class="artifact-grid">
+      {% for sf in sea_forts %}
+        <article class="artifact-tile">
+          <div class="artifact-tile-media media-fort">
+            {% if sf.primary_photo_path %}
+              <img src="{{ url_for('static', filename=sf.primary_photo_path) }}" alt="{{ sf.name }}" loading="lazy">
+            {% endif %}
+          </div>
+          <div class="artifact-tile-body">
+            <span class="origin-badge is-maratha" style="align-self: flex-start;">{{ sf.fort_type }}</span>
+            <h3>{{ sf.name }}</h3>
+            <p>{{ sf.strategic_importance }}</p>
+            <div class="card-actions">
+              <a href="{{ url_for('public.fort_detail', slug=sf.slug) }}" class="btn-secondary" style="padding: 8px 12px; font-size: 0.78rem;">Inspect Sea Fort &rarr;</a>
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  </section>
+{% endblock %}

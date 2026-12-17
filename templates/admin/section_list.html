@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} | Curator Studio | MARATHA ASTRA{% endblock %}
+
+{% block content %}
+  <div class="container">
+    {% set active_tab = section %}
+    {% include "admin/_admin_nav.html" %}
+
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px;">
+      <h2 style="margin: 0;">{{ title }} ({{ items|length }})</h2>
+      <a href="{{ url_for('admin.create_' ~ ({
+        'warriors': 'warrior',
+        'forts': 'fort',
+        'battles': 'battle',
+        'timeline': 'timeline',
+        'locations': 'location',
+        'topics': 'topic',
+        'documents': 'document',
+        'media': 'media'
+      }[section])) }}" class="btn-primary">
+        + Add New Entry
+      </a>
+    </div>
+
+    <div class="admin-table-wrap">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>Title / Name</th>
+            <th>Details / Classification</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% set singular = {
+            'warriors': 'warrior',
+            'forts': 'fort',
+            'battles': 'battle',
+            'timeline': 'timeline',
+            'locations': 'location',
+            'topics': 'topic',
+            'documents': 'document',
+            'media': 'media'
+          }[section] %}
+
+          {% for item in items %}
+            <tr>
+              <td>
+                <strong style="color: var(--gold-bright);">
+                  {{ item.name if item.name is defined else item.title }}
+                </strong>
+                {% if item.slug is defined %}
+                  <div style="font-size: 0.76rem; color: var(--stone-muted);"><code>{{ item.slug }}</code></div>
+                {% endif %}
+              </td>
+              <td style="font-size: 0.84rem; color: var(--ivory-soft);">
+                {% if section == 'warriors' %}
+                  {{ item.role_category }} &middot; {{ item.era_label }}
+                {% elif section == 'forts' %}
+                  {{ item.fort_type }} &middot; {{ item.district_region }}
+                {% elif section == 'battles' %}
+                  {{ item.date_display }} &middot; {{ item.campaign_type }}
+                {% elif section == 'timeline' %}
+                  {{ item.date_display }} &middot; {{ item.category }} &middot; {{ item.certainty_level }}
+                {% elif section == 'locations' %}
+                  {{ item.location_type }} ({{ "%.3f"|format(item.latitude) }}, {{ "%.3f"|format(item.longitude) }})
+                {% elif section == 'topics' %}
+                  Section: {{ item.section_group|upper }}
+                {% elif section == 'documents' %}
+                  {{ item.document_type }} &middot; {{ item.date_display }}
+                {% elif section == 'media' %}
+                  {{ item.subject_type }} / {{ item.subject_slug }} &middot; {{ item.authenticity_type }}
+                {% endif %}
+              </td>
+              <td>
+                {% if item.is_published is defined %}
+                  <form method="post" action="{{ url_for('admin.toggle_' ~ singular ~ '_publish', item_id=item.id) }}" style="margin: 0;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn-tool btn-publish-badge {% if item.is_published %}is-published{% else %}is-draft{% endif %}">
+                      {{ 'Published' if item.is_published else 'Unpublished' }}
+                    </button>
+                  </form>
+                {% else %}
+                  <span style="color: var(--ivory-soft); font-size: 0.8rem;">{{ 'Placeholder' if item.is_placeholder else 'Active Visual' }}</span>
+                {% endif %}
+              </td>
+              <td>
+                <div class="admin-action-cluster">
+                  <a href="{{ url_for('admin.edit_' ~ singular, item_id=item.id) }}" class="btn-tool">Edit</a>
+                  {% if section == 'warriors' %}
+                    <a href="{{ url_for('public.warrior_detail', slug=item.slug) }}" class="btn-tool">View</a>
+                  {% elif section == 'forts' %}
+                    <a href="{{ url_for('public.fort_detail', slug=item.slug) }}" class="btn-tool">View</a>
+                  {% elif section == 'battles' %}
+                    <a href="{{ url_for('public.battle_detail', slug=item.slug) }}" class="btn-tool">View</a>
+                  {% endif %}
+                  <form method="post" action="{{ url_for('admin.delete_' ~ singular, item_id=item.id) }}" onsubmit="return confirm('Delete this record?');" style="margin: 0;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn-danger" style="padding: 5px 10px; font-size: 0.76rem;">Delete</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endblock %}

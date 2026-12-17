@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block title %}Curator Login | MARATHA ASTRA{% endblock %}
+
+{% block content %}
+  <div class="container">
+    <div class="login-shell">
+      <span class="eyebrow">Museum Curation Access</span>
+      <h1 style="font-size: 1.7rem; margin-bottom: 8px;">Curator Studio Sign In</h1>
+      <p style="color: var(--ivory-soft); font-size: 0.92rem; margin-bottom: 22px;">
+        Manage 3D weapon exhibits, upload GLB/GLTF meshes, link Sketchfab models, and curate historical attributions.
+      </p>
+
+      <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="form-field" style="margin-bottom: 16px;">
+          <label for="username">Curator Username</label>
+          <input id="username" name="username" type="text" required autocomplete="username" placeholder="Enter username">
+        </div>
+
+        <div class="form-field" style="margin-bottom: 22px;">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" required autocomplete="current-password" placeholder="Enter password">
+        </div>
+
+        <button type="submit" class="btn-primary" style="width: 100%;">Enter Curator Studio</button>
+      </form>
+    </div>
+  </div>
+{% endblock %}

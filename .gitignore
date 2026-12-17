@@ -1,0 +1,28 @@
+# Python & virtual environments
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local environment & runtime instance artifacts
+.env
+.env.*
+!.env.example
+instance/
+
+# Uploaded runtime files (directories created automatically on startup)
+static/uploads/models/*
+static/uploads/photos/*
+static/uploads/heritage/*
+
+# OS / Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}About &amp; Historical Methodology | MARATHA ASTRA{% endblock %}
+
+{% block content %}
+  <header class="exhibition-header">
+    <div class="container">
+      <span class="eyebrow">Curatorial Standards &amp; Provenance Policy</span>
+      <h1>ABOUT MARATHA ASTRA</h1>
+      <p class="subtitle">
+        A rigorous digital preservation initiative built upon archival evidence, transparent visual attribution, and interactive 3D scholarship.
+      </p>
+      <div class="gold-divider"></div>
+    </div>
+  </header>
+
+  <section class="container container-narrow" style="padding: 36px 24px 68px;">
+    <div class="warrior-dossier-stack">
+      <div class="dossier-card">
+        <h2>Historical Verification &amp; Historiography Policy</h2>
+        <p class="essay-text" style="margin-top: 0;">
+          MARATHA ASTRA separates historical evidence into explicit interpretive tiers so students and researchers
+          can evaluate claims responsibly:
+        </p>
+        <ul style="color: var(--ivory-soft); line-height: 1.8;">
+          <li><strong style="color: var(--gold-bright);">Documented Historical Facts:</strong> Supported by surviving Marathi Modi-script dispatches (<em>Peshwa Daftar</em>, <em>BISM</em>), the <em>Jedhe Shakavali</em>, inscriptions, Mughal court annals, and European East India factory logs.</li>
+          <li><strong style="color: var(--gold-bright);">Contemporary &amp; Early Chronicles:</strong> Such as the <em>Sabhasad Bakhar</em> (1697) and <em>Ajnapatra</em> (1715), cited with context when specific casualty estimates or dialogues reflect chronicle convention.</li>
+          <li><strong style="color: var(--gold-bright);">Debated Chronologies &amp; Interpretations:</strong> Where historians differ (such as Chhatrapati Shivaji Maharaj's birth year of 1630 vs. 1627 CE, or the decentralization of the 18th-century confederacy), competing viewpoints are noted clearly.</li>
+          <li><strong style="color: var(--gold-bright);">Traditional &amp; Literary Accounts:</strong> <em>Powada</em> ballads and later devotional accounts are respected as cultural heritage and never conflated with primary contemporary documentation.</li>
+        </ul>
+      </div>
+
+      <div class="dossier-card">
+        <h2>Original Imagery &amp; 3D Artifact Attribution</h2>
+        <p style="color: var(--ivory-soft); margin-top: 0;">
+          Every weapon photograph, portrait, fort image, and manuscript facsimile is tracked in our database
+          with source URL, institution/creator credit, license, and authenticity classification. Where no
+          verified contemporary portrait survives (for example, several 17th-century Mavala commanders), an
+          honest archival placeholder is displayed rather than substituting unrelated images or modern AI art.
+        </p>
+        <div class="photo-gallery">
+          {% for asset in media_assets[:6] %}
+            {% if asset.file_path %}
+              <figure class="photo-figure">
+                <img src="{{ url_for('static', filename=asset.file_path) }}" alt="{{ asset.title }}" loading="lazy">
+                <figcaption>
+                  <strong>{{ asset.title }}</strong><br>
+                  <span style="color: var(--gold-primary); font-size: 0.74rem;">{{ asset.authenticity_type }}</span><br>
+                  <span style="color: var(--stone-muted);">{{ asset.attribution }}</span>
+                </figcaption>
+              </figure>
+            {% endif %}
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </section>
+{% endblock %}

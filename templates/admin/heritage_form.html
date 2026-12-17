@@ -1,0 +1,222 @@
+{% extends "base.html" %}
+
+{% block title %}Edit {{ section|capitalize }} | Curator Studio | MARATHA ASTRA{% endblock %}
+
+{% block content %}
+  <div class="container container-narrow">
+    {% set active_tab = section %}
+    {% include "admin/_admin_nav.html" %}
+
+    <div class="form-card">
+      <h2 style="margin-bottom: 18px;">
+        {% if item %}Edit{% else %}Add{% endif %} {{ section|capitalize }} Record
+      </h2>
+
+      <form method="post" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-grid">
+
+          {% if section == 'warriors' %}
+            <div class="form-field"><label>Full Historical Name *</label><input name="name" type="text" required value="{{ item.name if item else '' }}"></div>
+            <div class="form-field"><label>URL Slug</label><input name="slug" type="text" value="{{ item.slug if item else '' }}"></div>
+            <div class="form-field"><label>Historical Title</label><input name="historical_title" type="text" value="{{ item.historical_title if item else '' }}"></div>
+            <div class="form-field"><label>Primary Role</label>
+              <select name="role_category">
+                {% for r in role_choices %}<option value="{{ r }}" {% if item and item.role_category == r %}selected{% endif %}>{{ r }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="form-field"><label>Role Tags (comma separated)</label><input name="role_tags" type="text" value="{{ item.role_tags if item else '' }}"></div>
+            <div class="form-field"><label>Historical Era Label</label><input name="era_label" type="text" value="{{ item.era_label if item else '' }}"></div>
+            <div class="form-field"><label>Birth Date</label><input name="birth_date" type="text" value="{{ item.birth_date if item else '' }}"></div>
+            <div class="form-field"><label>Death Date</label><input name="death_date" type="text" value="{{ item.death_date if item else '' }}"></div>
+            <div class="form-field"><label>Birthplace</label><input name="birth_place" type="text" value="{{ item.birth_place if item else '' }}"></div>
+            <div class="form-field"><label>Family &amp; Lineage</label><input name="lineage_family" type="text" value="{{ item.lineage_family if item else '' }}"></div>
+            <div class="form-field"><label>Historical Period</label>
+              <select name="period_id">
+                <option value="">-- Select Period --</option>
+                {% for p in periods %}<option value="{{ p.id }}" {% if item and item.period_id == p.id %}selected{% endif %}>{{ p.name }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="form-field"><label>Portrait Authenticity Label</label><input name="portrait_authenticity" type="text" value="{{ item.portrait_authenticity if item else 'Archival Placeholder — No Verified Contemporary Portrait' }}"></div>
+            <div class="form-field"><label>Upload Portrait Image</label><input name="image_file" type="file" accept=".jpg,.jpeg,.png,.webp"></div>
+            <div class="form-field"><label>Portrait Attribution</label><input name="portrait_attribution" type="text" value="{{ item.portrait_attribution if item else '' }}"></div>
+            <div class="form-field full"><label>Portrait Source URL</label><input name="portrait_source_url" type="url" value="{{ item.portrait_source_url if item else '' }}"></div>
+            <div class="form-field full"><label>Introduction *</label><textarea name="introduction" required>{{ item.introduction if item else '' }}</textarea></div>
+            <div class="form-field full"><label>Biography</label><textarea name="biography" style="min-height: 140px;">{{ item.biography if item else '' }}</textarea></div>
+            <div class="form-field full"><label>Military Contributions</label><textarea name="military_contributions">{{ item.military_contributions if item else '' }}</textarea></div>
+            <div class="form-field full"><label>Historical Achievements</label><textarea name="historical_achievements">{{ item.historical_achievements if item else '' }}</textarea></div>
+            <div class="form-field full"><label>Historical Significance</label><textarea name="historical_significance">{{ item.historical_significance if item else '' }}</textarea></div>
+            <div class="form-field full"><label>Legacy</label><textarea name="legacy">{{ item.legacy if item else '' }}</textarea></div>
+            <div class="form-field full"><label>Historiography (Fact vs. Tradition Notes)</label><textarea name="historiography_notes">{{ item.historiography_notes if item else '' }}</textarea></div>
+            <div class="form-field full"><label>Life Timeline (Date | Event | Note)</label><textarea name="life_timeline">{{ timeline_text }}</textarea></div>
+            <div class="form-field full"><label>Associated Battles (Multi-Select)</label>
+              <select name="battle_ids" multiple style="min-height: 110px;">
+                {% for b in all_battles %}<option value="{{ b.id }}" {% if item and b in item.battles %}selected{% endif %}>{{ b.name }} ({{ b.date_display }})</option>{% endfor %}
+              </select>
+            </div>
+            <div class="form-field"><label>Associated Forts (Multi-Select)</label>
+              <select name="fort_ids" multiple style="min-height: 110px;">
+                {% for f in all_forts %}<option value="{{ f.id }}" {% if item and f in item.forts %}selected{% endif %}>{{ f.name }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="form-field"><label>Associated Weapons (Multi-Select)</label>
+              <select name="weapon_ids" multiple style="min-height: 110px;">
+                {% for wp in all_weapons %}<option value="{{ wp.id }}" {% if item and wp in item.weapons %}selected{% endif %}>{{ wp.name }}</option>{% endfor %}
+              </select>
+            </div>
+
+          {% elif section == 'forts' %}
+            <div class="form-field"><label>Fort Name *</label><input name="name" type="text" required value="{{ item.name if item else '' }}"></div>
+            <div class="form-field"><label>URL Slug</label><input name="slug" type="text" value="{{ item.slug if item else '' }}"></div>
+            <div class="form-field"><label>Marathi / Historic Name</label><input name="marathi_name" type="text" value="{{ item.marathi_name if item else '' }}"></div>
+            <div class="form-field"><label>Fort Typology</label>
+              <select name="fort_type">
+                {% for ft in fort_types %}<option value="{{ ft }}" {% if item and item.fort_type == ft %}selected{% endif %}>{{ ft }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="form-field"><label>District / Region</label><input name="district_region" type="text" value="{{ item.district_region if item else '' }}"></div>
+            <div class="form-field"><label>Elevation</label><input name="elevation" type="text" value="{{ item.elevation if item else '' }}"></div>
+            <div class="form-field"><label>Latitude</label><input name="coordinates_lat" type="text" value="{{ item.coordinates_lat if item and item.coordinates_lat else '' }}"></div>
+            <div class="form-field"><label>Longitude</label><input name="coordinates_lng" type="text" value="{{ item.coordinates_lng if item and item.coordinates_lng else '' }}"></div>
+            <div class="form-field"><label>Upload Fort Photograph</label><input name="image_file" type="file" accept=".jpg,.jpeg,.png,.webp"></div>
+            <div class="form-field"><label>Photo Attribution</label><input name="primary_photo_attribution" type="text" value="{{ item.primary_photo_attribution if item else '' }}"></div>
+            <div class="form-field full"><label>Photo Source URL</label><input name="primary_photo_source_url" type="url" value="{{ item.primary_photo_source_url if item else '' }}"></div>
+            <div class="form-field full"><label>Historical Background *</label><textarea name="historical_background" required>{{ item.historical_background if item else '' }}</textarea></div>
+            <div class="form-field full"><label>Architectural Details</label><textarea name="architectural_details">{{ item.architectural_details if item else '' }}</textarea></div>
+            <div class="form-field full"><label>Strategic Importance</label><textarea name="strategic_importance">{{ item.strategic_importance if item else '' }}</textarea></div>
+            <div class="form-field full"><label>Fort Chronology (Date | Event | Note)</label><textarea name="timeline_text">{{ timeline_text }}</textarea></div>
+            <div class="form-field full"><label>Historiography Notes</label><textarea name="historiography_notes">{{ item.historiography_notes if item else '' }}</textarea></div>
+
+          {% elif section == 'battles' %}
+            <div class="form-field"><label>Battle / Campaign Name *</label><input name="name" type="text" required value="{{ item.name if item else '' }}"></div>
+            <div class="form-field"><label>URL Slug</label><input name="slug" type="text" value="{{ item.slug if item else '' }}"></div>
+            <div class="form-field"><label>Date Display *</label><input name="date_display" type="text" required value="{{ item.date_display if item else '' }}"></div>
+            <div class="form-field"><label>Numeric Year *</label><input name="year" type="number" required value="{{ item.year if item else 1670 }}"></div>
+            <div class="form-field"><label>Location *</label><input name="location_name" type="text" required value="{{ item.location_name if item else '' }}"></div>
+            <div class="form-field"><label>Campaign Type</label>
+              <select name="campaign_type">
+                {% for ct in campaign_types %}<option value="{{ ct }}" {% if item and item.campaign_type == ct %}selected{% endif %}>{{ ct }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="form-field"><label>Historical Period</label>
+              <select name="period_id"><option value="">-- Select --</option>{% for p in periods %}<option value="{{ p.id }}" {% if item and item.period_id == p.id %}selected{% endif %}>{{ p.name }}</option>{% endfor %}</select>
+            </div>
+            <div class="form-field"><label>Primary Fort (Optional)</label>
+              <select name="fort_id"><option value="">-- None --</option>{% for f in all_forts %}<option value="{{ f.id }}" {% if item and item.fort_id == f.id %}selected{% endif %}>{{ f.name }}</option>{% endfor %}</select>
+            </div>
+            <div class="form-field"><label>Latitude</label><input name="coordinates_lat" type="text" value="{{ item.coordinates_lat if item and item.coordinates_lat else '' }}"></div>
+            <div class="form-field"><label>Longitude</label><input name="coordinates_lng" type="text" value="{{ item.coordinates_lng if item and item.coordinates_lng else '' }}"></div>
+            <div class="form-field full"><label>Involved Powers</label><input name="involved_powers" type="text" value="{{ item.involved_powers if item else '' }}"></div>
+            <div class="form-field"><label>Upload Historical Visual</label><input name="image_file" type="file" accept=".jpg,.jpeg,.png,.webp"></div>
+            <div class="form-field"><label>Visual Authenticity Type</label><input name="image_authenticity" type="text" value="{{ item.image_authenticity if item else 'Historical Location Photograph' }}"></div>
+            <div class="form-field"><label>Visual Attribution</label><input name="image_attribution" type="text" value="{{ item.image_attribution if item else '' }}"></div>
+            <div class="form-field"><label>Visual Source URL</label><input name="image_source_url" type="url" value="{{ item.image_source_url if item else '' }}"></div>
+            <div class="form-field full"><label>Historical Background *</label><textarea name="historical_background" required>{{ item.historical_background if item else '' }}</textarea></div>
+            <div class="form-field full"><label>Outcome</label><textarea name="outcome">{{ item.outcome if item else '' }}</textarea></div>
+            <div class="form-field full"><label>Strategic Significance</label><textarea name="strategic_significance">{{ item.strategic_significance if item else '' }}</textarea></div>
+            <div class="form-field full"><label>Historiography &amp; Sources Note</label><textarea name="historiography_notes">{{ item.historiography_notes if item else '' }}</textarea></div>
+
+          {% elif section == 'timeline' %}
+            <div class="form-field"><label>Numeric Year *</label><input name="year" type="number" required value="{{ item.year if item else 1674 }}"></div>
+            <div class="form-field"><label>Date Display *</label><input name="date_display" type="text" required value="{{ item.date_display if item else '' }}"></div>
+            <div class="form-field full"><label>Event Title *</label><input name="title" type="text" required value="{{ item.title if item else '' }}"></div>
+            <div class="form-field"><label>Category</label><input name="category" type="text" value="{{ item.category if item else 'Political & Coronation' }}"></div>
+            <div class="form-field"><label>Certainty Classification</label><input name="certainty_level" type="text" value="{{ item.certainty_level if item else 'Documented Historical Fact' }}"></div>
+            <div class="form-field"><label>Location</label><input name="location_name" type="text" value="{{ item.location_name if item else '' }}"></div>
+            <div class="form-field"><label>Period</label><select name="period_id"><option value="">-- Select --</option>{% for p in periods %}<option value="{{ p.id }}" {% if item and item.period_id == p.id %}selected{% endif %}>{{ p.name }}</option>{% endfor %}</select></div>
+            <div class="form-field"><label>Linked Personality</label><select name="warrior_id"><option value="">-- None --</option>{% for w in all_warriors %}<option value="{{ w.id }}" {% if item and item.warrior_id == w.id %}selected{% endif %}>{{ w.name }}</option>{% endfor %}</select></div>
+            <div class="form-field"><label>Linked Battle</label><select name="battle_id"><option value="">-- None --</option>{% for b in all_battles %}<option value="{{ b.id }}" {% if item and item.battle_id == b.id %}selected{% endif %}>{{ b.name }}</option>{% endfor %}</select></div>
+            <div class="form-field"><label>Linked Fort</label><select name="fort_id"><option value="">-- None --</option>{% for f in all_forts %}<option value="{{ f.id }}" {% if item and item.fort_id == f.id %}selected{% endif %}>{{ f.name }}</option>{% endfor %}</select></div>
+            <div class="form-field full"><label>Event Summary *</label><textarea name="summary" required>{{ item.summary if item else '' }}</textarea></div>
+
+          {% elif section == 'locations' %}
+            <div class="form-field"><label>Location Name *</label><input name="name" type="text" required value="{{ item.name if item else '' }}"></div>
+            <div class="form-field"><label>URL Slug</label><input name="slug" type="text" value="{{ item.slug if item else '' }}"></div>
+            <div class="form-field"><label>Location Type</label><select name="location_type">{% for lt in location_types %}<option value="{{ lt }}" {% if item and item.location_type == lt %}selected{% endif %}>{{ lt }}</option>{% endfor %}</select></div>
+            <div class="form-field"><label>Modern Region</label><input name="modern_region" type="text" value="{{ item.modern_region if item else '' }}"></div>
+            <div class="form-field"><label>Verified Latitude *</label><input name="latitude" type="text" required value="{{ item.latitude if item else '' }}"></div>
+            <div class="form-field"><label>Verified Longitude *</label><input name="longitude" type="text" required value="{{ item.longitude if item else '' }}"></div>
+            <div class="form-field"><label>Linked Fort</label><select name="fort_id"><option value="">-- None --</option>{% for f in all_forts %}<option value="{{ f.id }}" {% if item and item.fort_id == f.id %}selected{% endif %}>{{ f.name }}</option>{% endfor %}</select></div>
+            <div class="form-field"><label>Linked Battle</label><select name="battle_id"><option value="">-- None --</option>{% for b in all_battles %}<option value="{{ b.id }}" {% if item and item.battle_id == b.id %}selected{% endif %}>{{ b.name }}</option>{% endfor %}</select></div>
+            <div class="form-field full"><label>Associated Personalities</label><input name="associated_personalities_text" type="text" value="{{ item.associated_personalities_text if item else '' }}"></div>
+            <div class="form-field full"><label>Historical Significance *</label><textarea name="significance" required>{{ item.significance if item else '' }}</textarea></div>
+            <div class="form-field full"><label>Related Historical Events</label><textarea name="related_events_text">{{ item.related_events_text if item else '' }}</textarea></div>
+            <div class="form-field"><label>Upload Photograph</label><input name="image_file" type="file" accept=".jpg,.jpeg,.png,.webp"></div>
+            <div class="form-field"><label>Photo Attribution</label><input name="photo_attribution" type="text" value="{{ item.photo_attribution if item else '' }}"></div>
+            <div class="form-field full"><label>Photo Source URL</label><input name="photo_source_url" type="url" value="{{ item.photo_source_url if item else '' }}"></div>
+
+          {% elif section == 'topics' %}
+            <div class="form-field"><label>Section Group</label><select name="section_group">{% for g in topic_groups %}<option value="{{ g }}" {% if item and item.section_group == g %}selected{% endif %}>{{ g|capitalize }}</option>{% endfor %}</select></div>
+            <div class="form-field"><label>URL Slug</label><input name="slug" type="text" value="{{ item.slug if item else '' }}"></div>
+            <div class="form-field full"><label>Title *</label><input name="title" type="text" required value="{{ item.title if item else '' }}"></div>
+            <div class="form-field full"><label>Subtitle</label><input name="subtitle" type="text" value="{{ item.subtitle if item else '' }}"></div>
+            <div class="form-field full"><label>Summary</label><textarea name="summary">{{ item.summary if item else '' }}</textarea></div>
+            <div class="form-field full"><label>Essay Content *</label><textarea name="content" required style="min-height: 180px;">{{ item.content if item else '' }}</textarea></div>
+            <div class="form-field full"><label>Historiography Notes</label><textarea name="historiography_notes">{{ item.historiography_notes if item else '' }}</textarea></div>
+            <div class="form-field"><label>Upload Visual</label><input name="image_file" type="file" accept=".jpg,.jpeg,.png,.webp"></div>
+            <div class="form-field"><label>Image Authenticity</label><input name="image_authenticity" type="text" value="{{ item.image_authenticity if item else 'Archival Visual' }}"></div>
+            <div class="form-field full"><label>Image Attribution</label><input name="image_attribution" type="text" value="{{ item.image_attribution if item else '' }}"></div>
+
+          {% elif section == 'documents' %}
+            <div class="form-field full"><label>Document Title *</label><input name="title" type="text" required value="{{ item.title if item else '' }}"></div>
+            <div class="form-field"><label>URL Slug</label><input name="slug" type="text" value="{{ item.slug if item else '' }}"></div>
+            <div class="form-field"><label>Date Display</label><input name="date_display" type="text" value="{{ item.date_display if item else '' }}"></div>
+            <div class="form-field"><label>Issuer / Author</label><input name="issuer" type="text" value="{{ item.issuer if item else '' }}"></div>
+            <div class="form-field"><label>Language &amp; Script</label><input name="language_script" type="text" value="{{ item.language_script if item else 'Marathi (Modi Script)' }}"></div>
+            <div class="form-field"><label>Document Type</label><input name="document_type" type="text" value="{{ item.document_type if item else 'Royal Edict / Correspondence' }}"></div>
+            <div class="form-field"><label>Upload Manuscript / Seal Image</label><input name="image_file" type="file" accept=".jpg,.jpeg,.png,.webp"></div>
+            <div class="form-field"><label>Authenticity Type</label><input name="image_authenticity" type="text" value="{{ item.image_authenticity if item else 'Archival Manuscript Facsimile' }}"></div>
+            <div class="form-field"><label>Image Attribution</label><input name="image_attribution" type="text" value="{{ item.image_attribution if item else '' }}"></div>
+            <div class="form-field full"><label>Summary *</label><textarea name="summary" required>{{ item.summary if item else '' }}</textarea></div>
+            <div class="form-field full"><label>Historical Context</label><textarea name="historical_context">{{ item.historical_context if item else '' }}</textarea></div>
+
+          {% elif section == 'media' %}
+            <div class="form-field full"><label>Image Title *</label><input name="title" type="text" required value="{{ item.title if item else '' }}"></div>
+            <div class="form-field"><label>Subject Type</label><input name="subject_type" type="text" value="{{ item.subject_type if item else 'fort' }}" placeholder="weapon | warrior | fort | battle | document"></div>
+            <div class="form-field"><label>Related Subject Slug</label><input name="subject_slug" type="text" value="{{ item.subject_slug if item else '' }}"></div>
+            <div class="form-field"><label>Authenticity Classification</label><input name="authenticity_type" type="text" value="{{ item.authenticity_type if item else 'Original Historical Photograph' }}"></div>
+            <div class="form-field"><label>Creator / Institution</label><input name="creator_institution" type="text" value="{{ item.creator_institution if item else '' }}"></div>
+            <div class="form-field"><label>License</label><input name="license" type="text" value="{{ item.license if item else 'Public Domain / CC BY-SA' }}"></div>
+            <div class="form-field full"><label>Attribution String</label><input name="attribution" type="text" value="{{ item.attribution if item else '' }}"></div>
+            <div class="form-field full"><label>Source URL</label><input name="source_url" type="url" value="{{ item.source_url if item else '' }}"></div>
+            <div class="form-field full"><label>Caption</label><input name="caption" type="text" value="{{ item.caption if item else '' }}"></div>
+            <div class="form-field"><label>Upload Image File</label><input name="image_file" type="file" accept=".jpg,.jpeg,.png,.webp"></div>
+            <div class="form-field" style="justify-content:center;"><label><input type="checkbox" name="is_placeholder" {% if item and item.is_placeholder %}checked{% endif %}> Placeholder Record</label></div>
+          {% endif %}
+
+          {% if section != 'media' %}
+            <div class="form-field full">
+              <label>Historical References &amp; Citations (Title | Author / Institution | URL — one per line)</label>
+              <textarea name="references_text">{{ refs_text if refs_text is defined else '' }}</textarea>
+            </div>
+          {% endif %}
+
+          <div class="form-field">
+            <label>Display Order</label>
+            <input name="display_order" type="number" value="{{ item.display_order if item and item.display_order is defined else 100 }}">
+          </div>
+
+          {% if section != 'media' %}
+            <div class="form-field" style="justify-content: center; gap: 10px;">
+              <label style="display: flex; align-items: center; gap: 8px; text-transform: none; font-family: var(--font-ui);">
+                <input type="checkbox" name="is_published" {% if not item or (item.is_published is defined and item.is_published) %}checked{% endif %}>
+                Published publicly
+              </label>
+              {% if item and item.is_featured is defined or section in ['warriors', 'forts', 'battles'] %}
+                <label style="display: flex; align-items: center; gap: 8px; text-transform: none; font-family: var(--font-ui);">
+                  <input type="checkbox" name="is_featured" {% if item and item.is_featured %}checked{% endif %}>
+                  Highlight on Home page
+                </label>
+              {% endif %}
+            </div>
+          {% endif %}
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn-primary">Save Record</button>
+          <a href="{{ url_for('admin.dashboard') }}" class="btn-secondary">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+{% endblock %}

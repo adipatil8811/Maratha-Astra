@@ -1,0 +1,247 @@
+{% extends "base.html" %}
+{% from "_filter_bar.html" import render_filter_system %}
+
+{% block title %}Interactive Historical Timeline (1594–1818) | MARATHA ASTRA{% endblock %}
+
+{% block content %}
+  <header class="exhibition-header">
+    <div class="container">
+      <span class="eyebrow">Chronological Heritage Explorer</span>
+      <h1>MARATHA HISTORICAL TIMELINE</h1>
+      <p class="subtitle">
+        Navigate over two centuries from early Maratha emergence and Swarajya's birth through the Pan-Indian Confederacy and historical legacy.
+      </p>
+      <div class="gold-divider"></div>
+    </div>
+  </header>
+
+  <section class="container container-narrow">
+    {% set cat_pills = [{'label': 'All Events', 'active': true, 'data_attrs': {'tl-cat': ''}}] %}
+    {% for cat in categories %}
+      {% set _ = cat_pills.append({'label': cat, 'active': false, 'data_attrs': {'tl-cat': cat}}) %}
+    {% endfor %}
+
+    {% set era_pills = [{'label': 'All Historical Eras', 'active': true, 'data_attrs': {'tl-period': ''}}] %}
+    {% for p in periods %}
+      {% set _ = era_pills.append({'label': p.date_range ~ ' — ' ~ p.name, 'active': false, 'data_attrs': {'tl-period': p.slug}}) %}
+    {% endfor %}
+
+    {{ render_filter_system(
+      panel_id='timeline-filter-panel',
+      page_key='timeline',
+      reset_url=url_for('public.timeline_page'),
+      search_placeholder='Filter year, event, or place...',
+      search_aria_label='Filter historical timeline events',
+      pill_groups=[
+        {'label': 'Event Categories', 'aria_label': 'Filter timeline events by category', 'pills': cat_pills},
+        {'label': 'Historical Eras', 'aria_label': 'Filter timeline events by era', 'pills': era_pills}
+      ],
+      total_results=events|length,
+      item_label='events',
+      client_mode=true
+    ) }}
+
+    <div id="timeline-empty-state" class="exhibit-card" style="padding: 40px 24px; text-align: center; margin: 24px 0;" hidden>
+      <h2>No Matching Timeline Events</h2>
+      <p style="color: var(--ivory-soft);">Reset category, era, or keyword filters to restore the full historical chronology.</p>
+      <button type="button" class="btn-secondary" data-clear-filters-empty>Clear Filters</button>
+    </div>
+
+    <div class="timeline-spine" id="timeline-spine">
+      {% for ev in events %}
+        <article
+          class="timeline-node"
+          data-tl-item
+          data-category="{{ ev.category }}"
+          data-period="{{ ev.period.slug if ev.period else '' }}"
+          data-text="{{ (ev.date_display ~ ' ' ~ ev.title ~ ' ' ~ ev.summary ~ ' ' ~ ev.location_name)|lower }}"
+        >
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; align-items: center;">
+            <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+              <span class="timeline-year-badge">{{ ev.date_display }}</span>
+              <span class="origin-badge is-maratha">{{ ev.category }}</span>
+              <span class="category-badge">{{ ev.certainty_level }}</span>
+            </div>
+            {% if ev.location_name %}
+              <span style="font-size: 0.8rem; color: var(--bronze-light);">{{ ev.location_name }}</span>
+            {% endif %}
+          </div>
+
+          <h2 style="font-size: 1.28rem; margin: 10px 0 6px; color: var(--gold-bright);">{{ ev.title }}</h2>
+          <p style="margin: 0 0 12px; color: var(--ivory-text); font-family: var(--font-editorial); font-size: 1.14rem;">
+            {{ ev.summary }}
+          </p>
+
+          <div class="related-chips">
+            {% if ev.warrior %}
+              <a href="{{ url_for('public.warrior_detail', slug=ev.warrior.slug) }}" class="related-chip">
+                Personality: <strong>{{ ev.warrior.name }}</strong> &rarr;
+              </a>
+            {% endif %}
+            {% if ev.battle %}
+              <a href="{{ url_for('public.battle_detail', slug=ev.battle.slug) }}" class="related-chip">
+                Campaign: <strong>{{ ev.battle.name }}</strong> &rarr;
+              </a>
+            {% endif %}
+            {% if ev.fort %}
+              <a href="{{ url_for('public.fort_detail', slug=ev.fort.slug) }}" class="related-chip">
+                Fort: <strong>{{ ev.fort.name }}</strong> &rarr;
+              </a>
+            {% endif %}
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  </section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const sys = document.querySelector('[data-filter-system][data-filter-key="timeline"]');
+  const items = Array.from(document.querySelectorAll('[data-tl-item]'));
+  const catButtons = Array.from(document.querySelectorAll('[data-tl-cat]'));
+  const periodButtons = Array.from(document.querySelectorAll('[data-tl-period]'));
+  const searchInput = sys ? sys.querySelector('[data-client-search-input]') : null;
+  const toggleBtn = sys ? sys.querySelector('[data-filter-toggle]') : null;
+  const countBadge = sys ? sys.querySelector('[data-filter-count]') : null;
+  const clearBtn = sys ? sys.querySelector('[data-clear-filters]') : null;
+  const activeStrip = sys ? sys.querySelector('[data-active-strip]') : null;
+  const activeChips = sys ? sys.querySelector('[data-active-chips]') : null;
+  const resultCount = sys ? sys.querySelector('[data-result-count]') : null;
+  const emptyState = document.getElementById('timeline-empty-state');
+  const clearEmptyBtn = document.querySelector('[data-clear-filters-empty]');
+
+  const params = new URLSearchParams(window.location.search);
+  let activeCat = params.get('category') || '';
+  let activePeriod = params.get('period') || '';
+  if (!activePeriod && window.location.hash && window.location.hash.startsWith('#period-')) {
+    activePeriod = window.location.hash.replace('#period-', '');
+  }
+  if (searchInput && params.get('q')) {
+    searchInput.value = params.get('q');
+  }
+
+  function syncUrl(q) {
+    const nextParams = new URLSearchParams();
+    if (activeCat) nextParams.set('category', activeCat);
+    if (activePeriod) nextParams.set('period', activePeriod);
+    if (q) nextParams.set('q', q);
+    const qs = nextParams.toString();
+    const targetUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
+    window.history.replaceState(null, '', targetUrl);
+  }
+
+  function updatePills() {
+    catButtons.forEach((b) => {
+      const isAct = b.dataset.tlCat === activeCat;
+      b.classList.toggle('active', isAct);
+      b.setAttribute('aria-pressed', isAct ? 'true' : 'false');
+    });
+    periodButtons.forEach((b) => {
+      const isAct = b.dataset.tlPeriod === activePeriod;
+      b.classList.toggle('active', isAct);
+      b.setAttribute('aria-pressed', isAct ? 'true' : 'false');
+    });
+  }
+
+  function makeChip(label, onClear) {
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'active-filter-chip';
+    chip.innerHTML = '';
+    const txt = document.createElement('span');
+    txt.textContent = label;
+    const x = document.createElement('span');
+    x.setAttribute('aria-hidden', 'true');
+    x.textContent = '×';
+    chip.appendChild(txt);
+    chip.appendChild(x);
+    chip.addEventListener('click', onClear);
+    return chip;
+  }
+
+  function applyFilter() {
+    const q = (searchInput ? searchInput.value : '').trim();
+    const qLower = q.toLowerCase();
+    let visibleCount = 0;
+
+    items.forEach((el) => {
+      const matchCat = !activeCat || el.dataset.category === activeCat;
+      const matchPeriod = !activePeriod || el.dataset.period === activePeriod;
+      const matchText = !qLower || el.dataset.text.includes(qLower);
+      const show = matchCat && matchPeriod && matchText;
+      el.style.display = show ? '' : 'none';
+      if (show) visibleCount += 1;
+    });
+
+    updatePills();
+    syncUrl(q);
+
+    const activeCount = (activeCat ? 1 : 0) + (activePeriod ? 1 : 0) + (q ? 1 : 0);
+    if (toggleBtn) toggleBtn.classList.toggle('has-active', activeCount > 0);
+    if (countBadge) {
+      countBadge.textContent = String(activeCount);
+      countBadge.hidden = activeCount === 0;
+    }
+    if (clearBtn) clearBtn.hidden = activeCount === 0;
+    if (activeStrip) activeStrip.hidden = activeCount === 0;
+    if (resultCount) resultCount.textContent = `${visibleCount} events`;
+    if (emptyState) emptyState.hidden = visibleCount > 0;
+
+    if (activeChips) {
+      activeChips.replaceChildren();
+      if (activeCat) {
+        activeChips.appendChild(makeChip(`Category: ${activeCat}`, () => {
+          activeCat = '';
+          applyFilter();
+        }));
+      }
+      if (activePeriod) {
+        const pBtn = periodButtons.find((b) => b.dataset.tlPeriod === activePeriod);
+        const pLabel = pBtn ? pBtn.textContent.trim() : activePeriod;
+        activeChips.appendChild(makeChip(`Era: ${pLabel}`, () => {
+          activePeriod = '';
+          applyFilter();
+        }));
+      }
+      if (q) {
+        activeChips.appendChild(makeChip(`Search: "${q}"`, () => {
+          if (searchInput) searchInput.value = '';
+          applyFilter();
+        }));
+      }
+    }
+  }
+
+  function resetAll() {
+    activeCat = '';
+    activePeriod = '';
+    if (searchInput) searchInput.value = '';
+    applyFilter();
+  }
+
+  catButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const chosen = btn.dataset.tlCat;
+      activeCat = chosen && activeCat === chosen ? '' : chosen;
+      applyFilter();
+    });
+  });
+
+  periodButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const chosen = btn.dataset.tlPeriod;
+      activePeriod = chosen && activePeriod === chosen ? '' : chosen;
+      applyFilter();
+    });
+  });
+
+  if (searchInput) searchInput.addEventListener('input', applyFilter);
+  if (clearBtn) clearBtn.addEventListener('click', resetAll);
+  if (clearEmptyBtn) clearEmptyBtn.addEventListener('click', resetAll);
+
+  applyFilter();
+});
+</script>
+{% endblock %}

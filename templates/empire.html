@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block title %}The Maratha Empire | MARATHA ASTRA{% endblock %}
+
+{% block content %}
+  <header class="exhibition-header">
+    <div class="container">
+      <span class="eyebrow">Section A &middot; Imperial History &amp; Institutional Evolution</span>
+      <h1>THE MARATHA EMPIRE</h1>
+      <p class="subtitle">
+        From 17th-century Sahyadri Swarajya to 18th-century continental confederacy: politics, fortification strategy, diplomacy, and legacy.
+      </p>
+      <div class="gold-divider"></div>
+    </div>
+  </header>
+
+  <section class="container container-narrow section-block">
+    <!-- Thematic Essays -->
+    <div class="topic-stack">
+      {% for topic in topics %}
+        <article class="exhibit-card">
+          {% if topic.image_path %}
+            <div class="topic-hero-media">
+              <img src="{{ url_for('static', filename=topic.image_path) }}" alt="{{ topic.title }}" loading="lazy">
+            </div>
+          {% endif %}
+          <div class="exhibit-body">
+            <span class="origin-badge is-maratha" style="margin-bottom: 10px;">{{ topic.image_authenticity }}</span>
+            <h2 class="exhibit-title">{{ topic.title }}</h2>
+            {% if topic.subtitle %}
+              <p class="exhibit-subtitle" style="margin-bottom: 14px;">{{ topic.subtitle }}</p>
+            {% endif %}
+            <div class="essay-text" style="margin-bottom: 16px;">{{ topic.content }}</div>
+
+            {% if topic.historiography_notes %}
+              <div class="historiography-box" style="margin-bottom: 16px;">
+                <strong style="color: var(--gold-bright);">Historiographical &amp; Archival Note:</strong>
+                <span style="color: var(--ivory-soft); font-size: 0.9rem;">{{ topic.historiography_notes }}</span>
+              </div>
+            {% endif %}
+
+            <div class="exhibit-footer">
+              <div class="attribution-line">
+                {{ topic.image_attribution }}
+                {% if topic.image_source_url %}
+                  &middot; <a href="{{ topic.image_source_url }}" target="_blank" rel="noopener noreferrer">Image Record</a>
+                {% endif %}
+              </div>
+              {% if topic.references_list %}
+                <div class="attribution-line">
+                  Sources: {{ topic.references_list|map(attribute='title')|join('; ') }}
+                </div>
+              {% endif %}
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+
+    <!-- Chronological Historical Periods -->
+    <div class="section-heading">
+      <div>
+        <span class="eyebrow">Seven Historical Eras (1595 – 1818 CE)</span>
+        <h2 style="margin-bottom: 4px;">Chronological Development of the Empire</h2>
+      </div>
+      <a href="{{ url_for('public.timeline_page') }}" class="btn-primary">Open Interactive Timeline &rarr;</a>
+    </div>
+
+    <div class="timeline-spine">
+      {% for p in periods %}
+        <article class="timeline-node">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; align-items: center;">
+            <span class="timeline-year-badge">{{ p.date_range }}</span>
+            <a href="{{ url_for('public.timeline_page') }}#period-{{ p.slug }}" class="btn-tool" style="padding: 4px 10px; font-size: 0.76rem;">
+              Inspect Era Events &rarr;
+            </a>
+          </div>
+          <h3 style="margin: 10px 0 6px; font-size: 1.3rem;">{{ p.name }}</h3>
+          <p style="margin: 0 0 10px; color: var(--ivory-text); font-family: var(--font-editorial); font-size: 1.16rem;">
+            {{ p.overview_essay or p.summary }}
+          </p>
+          {% if p.military_doctrine %}
+            <div style="font-size: 0.86rem; color: var(--ivory-soft); background: rgba(184, 136, 82, 0.08); padding: 8px 12px; border-left: 2px solid var(--bronze-light);">
+              <strong style="color: var(--gold-primary);">Military Doctrine:</strong> {{ p.military_doctrine }}
+            </div>
+          {% endif %}
+        </article>
+      {% endfor %}
+    </div>
+
+    <!-- Major Rulers Quick Strip -->
+    <div class="section-heading">
+      <div>
+        <span class="eyebrow">Dynastic &amp; Executive Leadership</span>
+        <h2>Chhatrapatis, Regents &amp; Peshwas</h2>
+      </div>
+      <a href="{{ url_for('public.warriors_index', role='Rulers') }}" class="btn-secondary">Filter Rulers &rarr;</a>
+    </div>
+
+    <div class="related-chips">
+      {% for r in key_rulers %}
+        <a href="{{ url_for('public.warrior_detail', slug=r.slug) }}" class="related-chip">
+          <strong>{{ r.name }}</strong> <span style="color: var(--stone-muted);">({{ r.era_label }})</span>
+        </a>
+      {% endfor %}
+    </div>
+  </section>
+{% endblock %}

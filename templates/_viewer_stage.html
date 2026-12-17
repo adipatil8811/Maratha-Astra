@@ -1,0 +1,124 @@
+{# Reusable interactive 3D specimen container supporting Sketchfab embeds and Three.js local GLB/GLTF #}
+{% set method = artifact.active_render_method %}
+{% set glb_src = url_for('static', filename=artifact.local_model_path) if artifact.local_model_path else '' %}
+{% set sf_src = artifact.sketchfab_embed_url or '' %}
+
+<div class="viewer-shell">
+  <div
+    class="viewer-stage"
+    data-active-method="{{ method }}"
+    data-sketchfab-url="{{ sf_src }}"
+    data-glb-url="{{ glb_src }}"
+    data-title="{{ artifact.name }}"
+  >
+    <div class="viewer-loading">
+      <div class="loader-ring"></div>
+      <div class="viewer-loading-text">
+        Loading Interactive 3D Specimen <span class="viewer-progress"></span>
+      </div>
+    </div>
+
+    {% if method == 'local_glb' %}
+      <div
+        class="glb-stage"
+        data-glb-viewer
+        data-model-url="{{ glb_src }}"
+        data-title="{{ artifact.name }}"
+      ></div>
+      <div class="viewer-hint-pill">Drag to rotate 360&deg; &middot; Scroll or pinch to zoom &middot; Right-drag to pan</div>
+    {% elif method == 'sketchfab' %}
+      <iframe
+        class="sketchfab-iframe"
+        title="{{ artifact.name }} — Maratha Astra 3D Model"
+        src="{{ sf_src }}?ui_theme=dark&ui_hint=2&dnt=1"
+        allow="autoplay; fullscreen; xr-spatial-tracking"
+        allowfullscreen
+        loading="{{ 'eager' if eager_load|default(false) else 'lazy' }}"
+      ></iframe>
+    {% else %}
+      <div class="artifact-tile-placeholder">
+        3D Specimen Pending Upload via Curator Admin
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="viewer-toolbar">
+    <div class="toolbar-group">
+      <button type="button" class="btn-tool" data-action="reset-camera" title="Reset 3D camera view">
+        &#8634; Reset Camera
+      </button>
+
+      <button
+        type="button"
+        class="btn-tool active"
+        data-action="toggle-rotate"
+        data-glb-only
+        style="{% if method != 'local_glb' %}display: none;{% endif %}"
+      >
+        &#9678; Auto-Rotate
+      </button>
+      <button
+        type="button"
+        class="btn-tool"
+        data-action="zoom-in"
+        data-glb-only
+        style="{% if method != 'local_glb' %}display: none;{% endif %}"
+        aria-label="Zoom in"
+      >
+        + Zoom
+      </button>
+      <button
+        type="button"
+        class="btn-tool"
+        data-action="zoom-out"
+        data-glb-only
+        style="{% if method != 'local_glb' %}display: none;{% endif %}"
+        aria-label="Zoom out"
+      >
+        &minus; Zoom
+      </button>
+      <button
+        type="button"
+        class="btn-tool"
+        data-action="toggle-wireframe"
+        data-glb-only
+        style="{% if method != 'local_glb' %}display: none;{% endif %}"
+      >
+        &#9638; Wireframe
+      </button>
+
+      <button type="button" class="btn-tool" data-action="fullscreen" title="Open fullscreen 3D inspection" aria-pressed="false">
+        &#9974; Fullscreen
+      </button>
+
+      {% if artifact.has_dual_models %}
+        <button type="button" class="btn-tool" data-action="switch-engine">
+          {% if method == 'sketchfab' %}Switch to Local GLB{% else %}Switch to Sketchfab Embed{% endif %}
+        </button>
+      {% endif %}
+
+      {% if show_photo_btn|default(true) and artifact.primary_photo_path %}
+        <button
+          type="button"
+          class="btn-tool"
+          data-action="open-photo-modal"
+          data-photo-src="{{ url_for('static', filename=artifact.primary_photo_path) }}"
+          data-photo-title="{{ artifact.name }} — Archival Photograph"
+          data-photo-attribution="{{ artifact.primary_photo_attribution }}"
+        >
+          Archival Photo
+        </button>
+      {% endif %}
+    </div>
+
+    <span class="engine-tag">
+      {% if method == 'local_glb' %}
+        Three.js Local GLB
+      {% elif method == 'sketchfab' %}
+        Sketchfab Interactive 3D
+      {% else %}
+        No 3D Source Configured
+      {% endif %}
+    </span>
+  </div>
+</div>

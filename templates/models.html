@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% from "_filter_bar.html" import render_filter_system %}
+
+{% block title %}EXPLORE WEAPONS IN 3D | MARATHA ASTRA{% endblock %}
+{% block meta_description %}Discover the craftsmanship of historic Maratha arms through immersive three-dimensional exploration of Firangi, Pata, Khanda, Wagh Nakh, Bichwa, Bhala, and more.{% endblock %}
+
+{% block content %}
+  <header class="exhibition-header">
+    <div class="container">
+      <span class="eyebrow">Interactive 3D Curatorial Gallery</span>
+      <h1>EXPLORE WEAPONS IN 3D</h1>
+      <p class="subtitle">
+        Discover the craftsmanship of historic Maratha arms through immersive three-dimensional exploration.
+      </p>
+      <div class="gold-divider"></div>
+
+      <div class="provenance-note">
+        <strong style="color: var(--gold-bright);">Historical Provenance Note:</strong>
+        Weapons marked <span style="color: var(--gold-bright);">Maratha-Associated Arms</span> were signature or iconic implements of Maratha warfare and history. Arms marked <span style="color: var(--bronze-light);">Broader Indian</span> or <span style="color: var(--bronze-light);">Indo-Persian &amp; Deccani</span> originated across wider South Asian and Persianate traditions and were shared across Mughal, Rajput, and Maratha armories.
+      </div>
+    </div>
+  </header>
+
+  <section class="container container-narrow">
+    {% set weapon_pills = [
+      {'label': 'All Exhibits', 'href': url_for('public.models_exhibition', q=search_q or None), 'active': not selected_category and not selected_origin},
+      {'label': 'Maratha-Associated', 'href': url_for('public.models_exhibition', origin=None if selected_origin == 'maratha' else 'maratha', category=selected_category or None, q=search_q or None), 'active': selected_origin == 'maratha'},
+      {'label': 'Broader Indian & Deccani', 'href': url_for('public.models_exhibition', origin=None if selected_origin == 'broader' else 'broader', category=selected_category or None, q=search_q or None), 'active': selected_origin == 'broader'}
+    ] %}
+    {% for cat in categories %}
+      {% set _ = weapon_pills.append({
+        'label': cat,
+        'href': url_for('public.models_exhibition', category=None if selected_category == cat else cat, origin=selected_origin or None, q=search_q or None),
+        'active': selected_category == cat
+      }) %}
+    {% endfor %}
+
+    {% set active_filters = [] %}
+    {% if selected_origin %}
+      {% set _ = active_filters.append({
+        'label': 'Provenance: ' ~ ('Maratha-Associated' if selected_origin == 'maratha' else 'Broader Indian & Deccani'),
+        'clear_href': url_for('public.models_exhibition', category=selected_category or None, q=search_q or None)
+      }) %}
+    {% endif %}
+    {% if selected_category %}
+      {% set _ = active_filters.append({
+        'label': 'Category: ' ~ selected_category,
+        'clear_href': url_for('public.models_exhibition', origin=selected_origin or None, q=search_q or None)
+      }) %}
+    {% endif %}
+    {% if search_q %}
+      {% set _ = active_filters.append({
+        'label': 'Search: "' ~ search_q ~ '"',
+        'clear_href': url_for('public.models_exhibition', origin=selected_origin or None, category=selected_category or None)
+      }) %}
+    {% endif %}
+
+    {% call render_filter_system(
+      panel_id='models-filter-panel',
+      page_key='models',
+      reset_url=url_for('public.models_exhibition'),
+      search_action=url_for('public.models_exhibition'),
+      search_q=search_q,
+      search_placeholder='Search weapon...',
+      search_aria_label='Search 3D weapon exhibits',
+      pill_groups=[{
+        'label': 'Provenance & Weapon Categories',
+        'aria_label': 'Filter by provenance or category',
+        'pills': weapon_pills
+      }],
+      hidden_params=[('category', selected_category), ('origin', selected_origin)],
+      active_filters=active_filters,
+      total_results=artifacts|length,
+      item_label='exhibits'
+    ) %}
+      <div class="layout-toggle-group" aria-label="Exhibition layout mode">
+        <button type="button" class="layout-btn active" data-layout-mode="showcase">Museum Showcase</button>
+        <button type="button" class="layout-btn" data-layout-mode="grid">2-Col Grid</button>
+      </div>
+    {% endcall %}
+
+    {% if not artifacts %}
+      <div class="exhibit-card" style="padding: 48px 24px; text-align: center; margin: 30px 0 70px;">
+        <h2>No Matching Exhibits Found</h2>
+        <p style="color: var(--ivory-soft);">Try clearing your search or provenance filters to view the full 3D collection.</p>
+        <a href="{{ url_for('public.models_exhibition') }}" class="btn-secondary">Clear Filters</a>
+      </div>
+    {% else %}
+      <div id="exhibition-list" class="exhibition-list">
+        {% for artifact in artifacts %}
+          {% set eager_load = loop.index <= 3 %}
+          <article class="exhibit-card" id="exhibit-{{ artifact.slug }}">
+            <div class="exhibit-top">
+              <div>
+                <div class="exhibit-badges">
+                  <span class="origin-badge {% if 'Maratha' in artifact.origin_classification %}is-maratha{% endif %}">
+                    {{ artifact.origin_classification }}
+                  </span>
+                  <span class="category-badge">{{ artifact.category }}</span>
+                </div>
+                <h2 class="exhibit-title">{{ artifact.name }}</h2>
+                {% if artifact.subtitle %}
+                  <p class="exhibit-subtitle">{{ artifact.subtitle }}</p>
+                {% endif %}
+              </div>
+              <div class="exhibit-era">
+                <div>{{ artifact.era }}</div>
+                <div style="color: var(--bronze-light);">{{ artifact.region }}</div>
+              </div>
+            </div>
+
+            {% include "_viewer_stage.html" %}
+
+            <div class="exhibit-body">
+              <p class="exhibit-desc">{{ artifact.short_description }}</p>
+
+              {% if artifact.origin_notes %}
+                <div class="exhibit-origin-summary">
+                  <strong style="color: var(--gold-primary);">Provenance Context:</strong> {{ artifact.origin_notes }}
+                </div>
+              {% endif %}
+
+              <div class="exhibit-footer">
+                <div class="attribution-line">
+                  {{ artifact.model_attribution or 'MARATHA ASTRA Digital Collection' }}
+                  {% if artifact.model_source_url %}
+                    &middot; <a href="{{ artifact.model_source_url }}" target="_blank" rel="noopener noreferrer">Model Source</a>
+                  {% endif %}
+                </div>
+                <a href="{{ url_for('public.artifact_detail', slug=artifact.slug) }}" class="btn-primary">
+                  Detailed Artifact Exhibition &rarr;
+                </a>
+              </div>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </section>
+{% endblock %}
